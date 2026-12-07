@@ -127,7 +127,7 @@ def cmd_ayarlar(rest) -> int:
             save_config(cfg)
             print("güncellendi: " + ", ".join(changed))
             if "hourly" in changed:
-                print("Saatlik işi açmak/kapatmak için: munin_cli.py saatlik kur|kaldir")
+                print("Zamanlayıcıyla birlikte açmak/kapatmak için: munin saatlik ac | munin saatlik kapat")
             if set(changed) & {"name", "level", "roles", "work", "tone"}:
                 print("CLAUDE.md'deki kısa profil satırını yenilemek için kurucuyu tekrar çalıştır: "
                       "install.py --apply --from-config")

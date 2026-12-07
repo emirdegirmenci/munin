@@ -10,7 +10,8 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 - Masaüstünde ya da klasörsüz açıp günlerce kapatmadığın sohbetler de artık deftere girer: saatlik iş, bir
   saattir sessiz duran son 3 günün konuşmalarını kuyruğa alır.
 - Saatlik iş kapalıysa ve işlenmeyi bekleyen konuşman varsa Munin bunu bir kez söyler; açmak tek komut:
-  `munin saatlik ac` (ayarı yazar, zamanlayıcıyı kurar, çalıştığını doğrular). Bekleyen yoksa model çağrısı yok.
+  `munin saatlik ac` (zamanlayıcıyı kurar, çalıştığını doğrular, ancak sonra ayarı açar). İşlenecek konuşma ya da görev
+  yoksa model çağrısı yok.
 - Repoya kişisel veri girmesin diye tarayıcı: `munin gizlilik`. Her PR'da GitHub'da da çalışır; bulduğu değeri
   ekrana basmaz. Munin'de hata bulan Claude, sana sorup onayınla PR açabilir (önce bu taramadan geçer).
 - İlk kurulumda kısa bir "Munin nedir, nasıl çalışır" açıklaması.

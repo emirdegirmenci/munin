@@ -180,7 +180,7 @@ def welcome_text(a: dict) -> str:
         "  Saatlik iş açıksa konuşma özetleri yalnız kendi Claude aboneliğinle çıkarılır.",
         "- Munin her gün bir kez yeni sürüm var mı diye bakar, kendini günceller ve sana söyler.",
         "- Bir şey ters giderse: munin doktor. Ayarlar: munin ayarlar.",
-        "  Kaldırmak: install.py --uninstall (defterin silinmez).",
+        f"  Kaldırmak: {posix(REPO / 'install.py')} --uninstall (defterin silinmez).",
         "",
     ])
 

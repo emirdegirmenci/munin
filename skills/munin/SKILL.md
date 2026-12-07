@@ -65,6 +65,9 @@ Evet derse:
    Tarayıcı bulduğu değeri göstermez; dosyayı açıp kendin bul.
 5. `gh pr create`: başlık ne düzeldi, gövde neden ve nasıl denendiği. Repodaki "gizlilik" kontrolü PR'da
    tekrar çalışır; kırmızıysa düzelt.
+Kod değişikliği yerine yalnız sorun bildirmek (issue) istenirse aynı kurallar geçerli: kullanıcıya sor, "issue
+senin GitHub hesabınla gider, anonim değildir" de, başlık ve gövdeyi `munin gizlilik --stdin`'den geçir;
+konuşma metni, dosya yolu, ad ya da kurum bilgisi koyma; `gh issue create -R emirdegirmenci/munin`.
 
 ## Kanıtlı öneriler ve tanışma
 SessionStart satırı bazen "uygun bir arada öner/sor" der. İş ortasında sorma; doğal bir arada tek

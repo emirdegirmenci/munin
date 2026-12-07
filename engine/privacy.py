@@ -28,19 +28,24 @@ for _s in (sys.stdout, sys.stderr):
 _EMAIL = re.compile(r"(?<![\w.+-])([\w.+-]+)@((?:[\w-]+\.)+[A-Za-z]{2,})\b")
 _ALLOW_DOMAIN = ("users.noreply.github.com", "noreply.invalid", "example.com", "example.org",
                  "example.net", "localhost")
-_ALLOW_LOCAL = ("noreply", "no-reply", "git")
+_ALLOW_LOCAL = ("noreply", "no-reply")
+_GIT_HOSTS = ("github.com", "gitlab.com", "bitbucket.org", "ssh.dev.azure.com")   # git@host:org/repo
 # Kullanici adi harf/rakamla baslar ve ad gibi biter: '\w+' (regex kaynagi) ya da '...' (aciklama)
-# yakalanmaz. Ad karakterleri: harf, rakam, nokta, tire, alt cizgi.
+# yakalanmaz. Ad karakterleri: harf, rakam, nokta, tire, alt cizgi; '~' Windows 8.3 kisa adi (ABCDEF~1).
 _HOME = re.compile(r"(?i)(?:\b[a-z]:[\\/]+users|(?<![\w.])/users|(?<![\w.])/home)[\\/]+"
-                   r"(\w[\w.-]*)(?=$|[\\/\s\"'`)\],;:])")
+                   r"(\w[\w.~-]*)(?=$|[\\/\s\"'`)\],;:])")
 _ALLOW_USER = {"kullanici", "kullanıcı", "public", "default", "default user", "all users", "username",
-               "user", "you", "runner", "ad", "name", "example", "shared", "admin", "x"}
+               "user", "you", "runner", "ad", "name", "example"}
 _SECRETS = [re.compile(p) for p in (
     r"\bgh[pousr]_[A-Za-z0-9]{36,}", r"\bgithub_pat_[A-Za-z0-9_]{40,}", r"\bsk-[A-Za-z0-9_-]{30,}",
     r"\bAKIA[0-9A-Z]{16}\b", r"\bAIza[0-9A-Za-z_-]{35}\b", r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----")]
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{10,}",                      # JWT
+    r"(?i)\b(?:api[_-]?key|secret|token|password|passwd|parola|sifre|şifre)\b\s*[:=]\s*['\"]?"
+    r"[A-Za-z0-9_\-/+=.]{16,}(?![A-Za-z0-9_\-/+=.(])")]               # anahtar = deger (kod cagrisi degil)
 _GUID = re.compile(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
-_TC = re.compile(r"(?<![\d.,])[1-9]\d{10}(?![\d.,])")
+# Virgul/nokta ayirici olabilir (CSV); yalniz ondalik sayinin parcasi (12.<11 hane>) dislanir.
+_TC = re.compile(r"(?<!\d)(?<!\d[.,])[1-9]\d{10}(?!\d)(?![.,]\d)")
 BINARY_EXT = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".zip", ".pyc", ".db", ".woff", ".woff2"}
 
 
@@ -53,6 +58,8 @@ def _line_hits(line: str):
     for m in _EMAIL.finditer(line):
         local, dom = m.group(1).lower(), m.group(2).lower()
         if local in _ALLOW_LOCAL or any(dom == a or dom.endswith("." + a) for a in _ALLOW_DOMAIN):
+            continue
+        if local == "git" and dom in _GIT_HOSTS:
             continue
         yield "eposta"
     for m in _HOME.finditer(line):
@@ -95,6 +102,12 @@ def _empty():
 
 
 def scan_file(path: Path, rel: str, res: dict) -> None:
+    # Dosya adi da taranir; adinda iz varsa rapor gercek adi degil yer tutucuyu yazar.
+    name_hits = scan_text(rel, "")
+    if name_hits:
+        shown = f"[gizli-dosya-adi-{len(res['bulgular']) + 1}]"
+        res["bulgular"] += [{"dosya": shown, "satir": 0, "tur": h["tur"]} for h in name_hits]
+        rel = shown
     if path.suffix.lower() in BINARY_EXT:
         res["atlanan"].append(rel)
         return
@@ -116,6 +129,9 @@ def scan_file(path: Path, rel: str, res: dict) -> None:
 def scan_paths(paths):
     res = _empty()
     for base in map(Path, paths):
+        if not base.exists():                 # eksik hedef 'temiz' sayilmaz
+            res["okunamayan"].append(str(base.name or base))
+            continue
         files = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file()
                                                      and ".git" not in p.parts and "__pycache__" not in p.parts)
         for p in files:
@@ -137,16 +153,23 @@ def scan_repo(repo: Path):
 
 
 def scan_git_range(repo: Path, rng: str):
-    """Commit yazar/committer e-postalari, mesajlar ve eklenen satirlar."""
-    p = subprocess.run(["git", "-C", str(repo), "log", "--format=%an <%ae>%n%cn <%ce>%n%B", "-p", rng],
-                       capture_output=True)
+    """Commit yazar/committer e-postalari ve mesajlari (tamami) + eklenen satirlar ve dosya adlari.
+    Mesaj ile yama ayri okunur: mesajdaki '-' ile baslayan satir atlanmaz. --text: ikili blob da."""
     res = _empty()
-    if p.returncode != 0:
+    git = ["git", "-C", str(repo), "log", "--no-color"]
+    meta = subprocess.run(git + ["--format=%an <%ae>%n%cn <%ce>%n%B", rng], capture_output=True)
+    patch = subprocess.run(git + ["--format=", "-p", "--text", rng], capture_output=True)
+    if meta.returncode != 0 or patch.returncode != 0:
         res["okunamayan"].append(f"git log {rng}")
         return res
-    text = p.stdout.decode("utf-8", "replace")
-    kept = "\n".join(l for l in text.splitlines() if not l.startswith(("-", "diff --git", "index ")))
-    res["bulgular"] = scan_text(kept, f"git:{rng}")
+    res["bulgular"] += scan_text(meta.stdout.decode("utf-8", "replace"), f"git:{rng}:commit")
+    added = []
+    for line in patch.stdout.decode("utf-8", "replace").splitlines():
+        if line.startswith("+++ b/"):
+            added.append(line[6:])            # yeni dosya adi
+        elif line.startswith("+") and not line.startswith("+++"):
+            added.append(line[1:])
+    res["bulgular"] += scan_text("\n".join(added), f"git:{rng}:ekleme")
     return res
 
 
@@ -183,7 +206,12 @@ def main(argv=None) -> int:
         res = scan_paths(a.paths)
     elif a.stdin:
         res = _empty()
-        res["bulgular"] = scan_text(sys.stdin.read(), "metin")
+        raw = sys.stdin.buffer.read()          # konsol kod sayfasi degil: UTF-8 (BOM'lu da)
+        text = _decode(raw)
+        if text is None:
+            res["okunamayan"].append("metin")
+        else:
+            res["bulgular"] = scan_text(text, "metin")
     else:
         res = scan_git_range(Path(a.cwd), a.git_range)
     report(res)

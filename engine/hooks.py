@@ -85,18 +85,23 @@ ASK_EVERY_DAYS = 7      # isteğe bağlı soruların ortak sıklığı (1.1.0: k
 HOURLY_OFFER_MIN_PENDING = 3
 
 
-def _hourly_offer(vault: Path, cfg: dict, pending: int) -> str:
-    """Saatlik iş kapalı ve kayıt açığı gözleniyorsa BİR KEZ (cevapsızlık da tekrarı kapatır)."""
+def _hourly_offer(vault: Path, cfg: dict, pending: int, room: int = LINE_CAP) -> str:
+    """Saatlik iş kapalı ve kayıt açığı gözleniyorsa BİR KEZ (cevapsızlık da tekrarı kapatır).
+    Satıra sığmayacaksa gösterilmiş sayılmaz (kesilen teklif tüketilmesin)."""
     from common import state_get, state_set
     if cfg.get("hourly") or pending <= HOURLY_OFFER_MIN_PENDING or state_get(vault, "hourly_offer"):
         return ""
+    text = (f" Uygun bir arada bir kez söyle: '{pending} konuşman henüz Munin'e işlenmedi. Saatlik işi açarsan "
+            "bunları Claude aboneliğinle (Haiku) saatte bir kendisi işler; işlenecek konuşma ya da görev yoksa "
+            "model çağrısı yok. Daha iyi deneyim için açmanız önerilir.' (evet: munin saatlik ac; hayır: bir daha "
+            "sorma).")
+    if len(text) > room:
+        return ""
     state_set(vault, "hourly_offer", datetime.date.today().isoformat())
-    return (f" Uygun bir arada bir kez söyle: '{pending} konuşman henüz Munin'e işlenmedi. Saatlik işi açarsan "
-            "bunları Claude aboneliğinle (Haiku) saatte bir kendisi işler; bekleyen oturum yoksa model çağrısı "
-            "yok. Daha iyi deneyim için açmanız önerilir.' (evet: munin saatlik ac; hayır: bir daha sorma).")
+    return text
 
 
-def _optional_ask(vault: Path, project: str, pending: int) -> str:
+def _optional_ask(vault: Path, project: str, pending: int, room: int = LINE_CAP) -> str:
     """İsteğe bağlı sorulardan EN FAZLA biri, ASK_EVERY_DAYS günde bir (tek sayaç).
     Sıra: saatlik iş (kayıt açığı) > kanıtlı öneri / tanışma sorusu > paket > geçmiş > hakkımda."""
     from common import load_config, state_get, state_set
@@ -104,7 +109,7 @@ def _optional_ask(vault: Path, project: str, pending: int) -> str:
         return ""
     cfg = load_config()
     today = datetime.date.today().isoformat()
-    extra = _hourly_offer(vault, cfg, pending)
+    extra = _hourly_offer(vault, cfg, pending, room)
     if not extra:
         try:
             import munin_profile
@@ -162,7 +167,8 @@ def session_start(d: dict) -> str:
     except Exception:
         extra = ""
     if not extra:
-        extra = _optional_ask(vault, project, pending)
+        tail = " Ayrıntı: munin ara ders|karar <konu>."
+        extra = _optional_ask(vault, project, pending, room=LINE_CAP - len(line) - len(tail))
     line += extra + " Ayrıntı: munin ara ders|karar <konu>."
     try:
         import maintain

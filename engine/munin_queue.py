@@ -238,17 +238,23 @@ def _inside(cwd: str, vault: Path) -> bool:
         return False
 
 
-def enqueue(vault: Path, q: dict, sid: str, path: Path, src: str, allow_old: bool = False) -> str:
-    """allow_old=True yalniz kullanicinin acik gecmis aktarimi (backfill) icin."""
+def enqueue(vault: Path, q: dict, sid: str, path: Path, src: str, allow_old: bool = False,
+            strict: bool = False) -> str:
+    """allow_old=True yalniz kullanicinin acik gecmis aktarimi (backfill) icin.
+    strict=True (bosta tarama): baslangic zamani belirsiz oturum kurulum oncesi sayilir (fail-closed)."""
     meta, events = parse(path)
     if meta["user_turns"] < MIN_USER_TURNS:
         return "kisa"
+    if strict and not allow_old and not meta["first"]:
+        return "zaman-yok"
     if not allow_old and before_cutoff(meta["first"], history_cutoff()):
         return "kurulumdan-once"
     if meta["cwd"] and _inside(meta["cwd"], vault):
         return "munin-vault"
     project = project_for_path(vault, meta["cwd"], "genel") if meta["cwd"] else "genel"
     cur = q.get(sid)
+    if cur and cur.get("status") == "red":      # bosta taramanin reddi: yeni aday gibi davran
+        cur = None
     if cur and cur.get("status") in ("done", "skip"):
         if len(events) <= cur.get("done_events", 0):
             return "degismedi"
@@ -269,10 +275,11 @@ IDLE_MAX_DAYS = 3
 def sweep_idle(vault: Path, q: dict, now: float = None, idle_min: int = IDLE_MIN,
                max_days: int = IDLE_MAX_DAYS) -> dict:
     """SessionEnd hic gelmeyen (masaustu uygulamasinda acik kalan) oturumlari kuyruga al.
-    Once dosya zamani suzulur; yalniz aday dosya ayristirilir. Kurulum oncesi kurali enqueue'da."""
+    Once dosya zamani suzulur; yalniz degismis aday ayristirilir. Reddedilen aday 'red' olarak
+    dosya zamaniyla yazilir ki dosya degismedikce her saat yeniden okunmasin."""
     now = now or time.time()
     lo, hi = now - max_days * 86400, now - idle_min * 60
-    st = {"aday": 0, "eklendi": 0}
+    st = {"aday": 0, "eklendi": 0, "red": 0, "eklenen": []}
     for p in PROJECTS_DIR.glob("*/*.jsonl"):
         try:
             mt = p.stat().st_mtime
@@ -283,16 +290,23 @@ def sweep_idle(vault: Path, q: dict, now: float = None, idle_min: int = IDLE_MIN
         cur = q.get(p.stem) or {}
         if cur.get("status") == "pending":
             continue
-        if cur.get("status") in ("done", "skip"):
-            try:
-                done_at = datetime.datetime.fromisoformat(cur.get("done_at", "")).timestamp()
-            except ValueError:
-                done_at = 0.0
-            if mt <= done_at:          # islendikten sonra yazilmamis: ayristirmaya gerek yok
+        if cur.get("status") in ("done", "skip", "red"):
+            seen = cur.get("done_mtime")      # islenen KOPYANIN dosya zamani (model sirasinda yazilan kacmasin)
+            if seen is None:
+                try:
+                    seen = datetime.datetime.fromisoformat(cur.get("done_at", "")).timestamp()
+                except ValueError:
+                    seen = 0.0
+            if mt <= seen:
                 continue
         st["aday"] += 1
-        if enqueue(vault, q, p.stem, p, "bosta") == "eklendi":
+        res = enqueue(vault, q, p.stem, p, "bosta", strict=True)
+        if res == "eklendi":
             st["eklendi"] += 1
+            st["eklenen"].append(p.stem[:8])
+        elif res in ("kisa", "kurulumdan-once", "munin-vault", "zaman-yok"):
+            q[p.stem] = {"status": "red", "reason": res, "done_mtime": mt, "transcript": str(p)}
+            st["red"] += 1
     return st
 
 
@@ -354,6 +368,10 @@ def mark(vault, sid, status, done_events=None, **extra):
         print("kuyrukta yok")
         return 1
     if done_events is None:
+        try:
+            extra.setdefault("done_mtime", Path(v["transcript"]).stat().st_mtime)
+        except OSError:
+            pass
         _meta, events = parse(Path(v["transcript"]))
         done_events = len(events)
     v.update(status=status, done_events=done_events,

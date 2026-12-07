@@ -396,8 +396,9 @@ def run_model(vault: Path, instruction: str, content: str,
         return r.stdout.strip()
     # Neden kaybolmasin (1.1.0): `claude -p` hatayi ("Not logged in" vb.) STDOUT'a yazar. Iki akisin
     # sonu redaksiyondan gecirilip yazilir; bos cevap da ayirt edilir.
-    why = " | ".join(x for x in ((r.stderr or "").strip()[-200:], (r.stdout or "").strip()[-200:]) if x)
-    why = redact(why)[0] if why else ("bos cevap" if r.returncode == 0 else "cikti yok")
+    # Once tum metin redaksiyondan gecer, SONRA kesilir: kesik bir anahtar maskeden kacmasin.
+    why = " | ".join(redact(x.strip())[0][-200:] for x in (r.stderr or "", r.stdout or "") if x.strip())
+    why = why or ("bos cevap" if r.returncode == 0 else "cikti yok")
     log(vault, "claude", f"rc={r.returncode} {why}")
     return None
 
@@ -836,7 +837,8 @@ def write_derived(path: Path, title: str, body: str, meta: dict = None,
 
 if __name__ == "__main__":
     # Kendi kendini sinar: redaksiyon ve dogrulama. Kurulumda bir kez calistir.
-    t = ("token: ghp_ABCDEFGHIJKLMNOPQRST1234 ve sk-abcdefghijklmnopqrstuvwx "
+    # Sahte degerler parcalardan kurulur: repo gizlilik taramasi (privacy.py) kendi ornegine takilmasin.
+    t = ("token" + ": " + "ghp_" + "ABCDEFGHIJKLMNOPQRST1234 ve " + "sk-" + "abcdefghijklmnopqrstuvwx "
          "kart 4111 1111 1111 1111 db postgres://u:parola@h/db şifre=hunter22")
     clean, hits = redact(t)
     assert "ghp_" not in clean and "sk-abc" not in clean, clean

@@ -106,30 +106,30 @@ Her seçeneği tek sade cümleyle açıkla. Bir seferde tek soru sor.
 
 Adını sorma; kullanıcıyla adıyla değil, doğal konuş (kurucu kayıtlar için yerel oturum adını kullanır).
 
-2. **Claude/yapay zekâ ile ne kadar çalışıyorsun?**
+1. **Claude/yapay zekâ ile ne kadar çalışıyorsun?**
    A) Yeni başlıyorum — "her şeyi adım adım, terimsiz anlatırım" · B) Ara sıra — "kısa açıklama + komut" ·
    C) Her gün, teknik — "kısa ve teknik konuşurum". *(varsayılan: A)*
-3. **Rolün?** (birden fazla seçilebilir) A) Yönetici · B) Yazılımcı · C) DevOps · D) Veri bilimci ·
+2. **Rolün?** (birden fazla seçilebilir) A) Yönetici · B) Yazılımcı · C) DevOps · D) Veri bilimci ·
    E) Fabric / Power BI rapor geliştirici · F) Diğer (yaz). → `roles`: `yonetici, yazilimci, devops, veri, fabric, diger`
-4. **Ne iş yapıyorsun, bir cümleyle?** (serbest) — "Örnekleri ve önerileri buna göre seçerim."
-5. **Kayıtlar nerede dursun?** A) `~/munin` *(varsayılan)* — "kendi kullanıcı klasöründe, yalnız sende" ·
+3. **Ne iş yapıyorsun, bir cümleyle?** (serbest) — "Örnekleri ve önerileri buna göre seçerim."
+4. **Kayıtlar nerede dursun?** A) `~/munin` *(varsayılan)* — "kendi kullanıcı klasöründe, yalnız sende" ·
    B) Başka bir klasör (yaz). OneDrive/ağ klasörü de olur; boşluk ve Türkçe karakter sorun değil.
-6. **Eski Claude sohbetlerin Munin'e aktarılsın mı?**
+5. **Eski Claude sohbetlerin Munin'e aktarılsın mı?**
    A) Şimdi değil, sonra hatırlat *(varsayılan)* — "bir projede çalışırken uygun anda bir kez sorarım" ·
    B) Son 30 gün · C) Tümü · D) Hiç. B/C seçilirse kurulumdan sonra önce **önizleme** (proje başına oturum
    sayısı ve tahmini token) gösterilir, onay alınmadan aktarılmaz. Aktarma kullanıcının kendi Claude
    oturumunda yapılır; API anahtarı yok.
-6b. **ChatGPT / claude.ai seni zaten tanıyor mu? Ondan özet alalım mı?**
+5b. **ChatGPT / claude.ai seni zaten tanıyor mu? Ondan özet alalım mı?**
    A) Evet, kurulumdan sonra — "sana bir metin vereceğim, ChatGPT'ye ya da claude.ai'ye yapıştırırsın, cevabı
    bana geri yapıştırırsın; neyin kaydedileceğini sana gösterip onayınla yazarım" · B) Sonra *(varsayılan)* ·
    C) Hayır. → `about_import`: `now` | `later` | `no`. Kullanmadığı bir araçsa A'yı önerme.
-7. **Saatlik arka plan işi?** A) Açık *(önerilen; `claude` komutu terminalde çalışıyorsa varsayılan)* —
+6. **Saatlik arka plan işi?** A) Açık *(önerilen; `claude` komutu terminalde çalışıyorsa varsayılan)* —
    "daha iyi deneyim için açmanı öneririm: saatte bir, yalnız işlenmeyi bekleyen konuşma varsa, kendi Claude
    aboneliğinle (Haiku) 1-3 konuşmayı deftere işler; masaüstünde ya da klasörsüz açtığın sohbetler de
-   girer. Bekleyen yoksa model çağrısı yok. Windows Görev Zamanlayıcı / macOS launchd; istediğin an
+   girer. İşlenecek konuşma ya da görev yoksa model çağrısı yok. Windows Görev Zamanlayıcı / macOS launchd; istediğin an
    kapatılır." · B) Kapalı — "konuşmalar yalnız açık oturumlar fırsat buldukça işlenir; bir kısmı deftere
    geç girer." A için `claude` komutunun terminalde çalıştığını kontrol et; çalışmıyorsa B.
-8. **Paketler** (role göre önerilenleri işaretli göster, kullanıcı açıp kapatabilir):
+7. **Paketler** (role göre önerilenleri işaretli göster, kullanıcı açıp kapatabilir):
    - `fabric` — Fabric/Power BI ve veri bilimci: Fabric'e bağlanma, yükleme, modelleme + bağlantı kontrolü.
    - `pr-kontrol` — yazılımcı/DevOps: PR öncesi kısa kontrol listesi.
    - `guvenli-komut` — DevOps: `kubectl delete`, `terraform apply`, `DROP`, force push, main'e push gibi
@@ -172,7 +172,7 @@ Cevapları `~/.munin/kurulum-cevaplari.json` dosyasına yaz (bkz. `answers.examp
 Her ✗ satırı için 0. ilkeye göre düzelt ve doktoru tekrar çalıştır. Geçmiş aktarımı (B/C) seçildiyse şimdi
 önizle: `PY ~/.munin/engine/munin_cli.py gecmis --onizle --days 30` (ya da `--tum`) → tabloyu göster → onay
 gelirse `gecmis --days 30` (ya da `--tum`). Kuyruğu işlemek için `munin` skill'i ("Bekleyen oturum") kullanılır.
-6b'de A seçildiyse şimdi `hakkimda-aktar` skill'ini izle (metni ver, cevabı al, listeyi göster, onayla yaz).
+5b'de A seçildiyse şimdi `hakkimda-aktar` skill'ini izle (metni ver, cevabı al, listeyi göster, onayla yaz).
 
 ## 8. Hatırlama testi (zorunlu)
 
