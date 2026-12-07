@@ -316,8 +316,8 @@ def bullets(text: str, n: int = 3) -> list:
                 break
             out.append(ln[2:].strip())
             cont = True
-        elif cont and ln.startswith("  ") and ln.strip() and not ln.strip().startswith(("- ", "* ")):
-            out[-1] += " " + ln.strip()               # ayni maddenin devam satiri
+        elif cont and ln.startswith("  ") and ln.strip() and not re.match(r"\s*(?:[-*+]|\d+[.)])\s", ln):
+            out[-1] += " " + ln.strip()               # ayni maddenin devam satiri (alt liste degil)
         else:
             cont = False                              # bos satir, baslik ya da alt liste: madde bitti
     return out[:n]
@@ -973,9 +973,10 @@ def _fit(head: str, items: list, tail: str, limit: int = NOTICE_MAX) -> str:
         else:
             room = max(limit - len(head) - len(tail) - 1, 10)
             cut = items[0][:room]
-            if " " in cut[1:]:
-                cut = cut[:cut.rstrip().rfind(" ")]
-            text = head + cut.rstrip(" ,;:") + "…" + tail
+            m = list(re.finditer(r"\s", cut.rstrip()))     # bosluk ya da sekme: kelime siniri
+            if m and m[-1].start() > 0:
+                cut = cut[:m[-1].start()]
+            text = head + cut.rstrip(" \t,;:") + "…" + tail
             return text[:limit]
 
 
