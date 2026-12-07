@@ -102,8 +102,13 @@ def normalize(ans: dict) -> dict:
     """Cevaplari dogrula; en otomatik GUVENLI varsayilanlar."""
     a = dict(ans or {})
     name = str(a.get("name") or "").strip()
-    if not name:
-        raise ValueError("name (kullanicinin adi) zorunlu")
+    if not name:              # 1.1.0: kurulumda ad sorulmaz; yerel oturum adi (yalniz bu bilgisayarda kalir)
+        try:
+            import getpass
+            name = getpass.getuser().strip()
+        except Exception:
+            name = ""
+        name = name or "kullanici"
     level = str(a.get("level") or "B").strip().upper()[:1]
     if level not in LEVELS:
         level = "B"
@@ -161,6 +166,25 @@ def render_text(text: str, a: dict) -> str:
                 .replace("{{USER}}", a["name"]).replace("{{REAPPLY}}", reapply_cmd()))
 
 
+def welcome_text(a: dict) -> str:
+    """Ilk kurulumda bir kez (1.1.0). Kullanicinin aklinda soru kalmasin; teknik terim yok."""
+    return "\n".join([
+        "",
+        "Munin nedir, nasıl çalışır:",
+        "- Claude ile çalıştıkça aldığın kararları, öğrendiğin dersleri ve yaptığın işleri kısa notlar",
+        f"  olarak senin bilgisayarında bir deftere yazar: {posix(a['vault'])}",
+        "- Yeni bir sohbette \"geçen hafta ne karar vermiştik?\" diye sorabilirsin; Claude defterden bakar,",
+        "  ne zaman ve nerede konuşulduğunu da söyler.",
+        "- Her sohbetin başında Claude kısa bir durum görür: açık işler, dersler, işlenmeyi bekleyen konuşmalar.",
+        "- Defterin bilgisayarında kalır; Munin onu hiçbir yere göndermez. API anahtarı ve telemetri yok.",
+        "  Saatlik iş açıksa konuşma özetleri yalnız kendi Claude aboneliğinle çıkarılır.",
+        "- Munin her gün bir kez yeni sürüm var mı diye bakar, kendini günceller ve sana söyler.",
+        "- Bir şey ters giderse: munin doktor. Ayarlar: munin ayarlar.",
+        f"  Kaldırmak: \"{posix(sys.executable)}\" \"{posix(REPO / 'install.py')}\" --uninstall (defterin silinmez).",
+        "",
+    ])
+
+
 def block_body(a: dict) -> str:
     desc, adapt = LEVELS[a["level"]]
     roles = ", ".join(a["roles"]) or "belirtilmedi"
@@ -169,6 +193,7 @@ def block_body(a: dict) -> str:
     return "\n".join([
         "## Munin (ikinci beyin)",
         f"{a['name']} için çalışırsın. Seviye {a['level']} ({desc}): {adapt}. Rol: {roles}. İş: {work}.{tone}",
+        "- Kullanıcıya adıyla hitap etme; doğal ve normal konuş (ad yalnız kayıtlarda kimin istediğini belirtir).",
         "`munin` komutu ve prosedürler `munin` skill'inde.",
         "- Bir alanda işe başlamadan `munin ara ders <konu>` ve `munin ara karar <konu>`; çıkan kurala uy.",
         "- Düzeltilirsen ya da bir düzeltme önce başarısız sonra başarılı olursa tek ders yaz (`munin ders`).",
@@ -530,6 +555,7 @@ def _apply(a: dict, force: bool = False, skip_conflicts: bool = False) -> int:
               "kuracaksan --force. Hiçbir şey yazılmadı.")
         return 3
     manifest = load_json(manifest_path())
+    first_install = not manifest.get("version")
     try:
         settings = settings_io.load()
     except settings_io.SettingsError as e:
@@ -638,7 +664,9 @@ def _apply(a: dict, force: bool = False, skip_conflicts: bool = False) -> int:
         print("ATLANAN ÇATIŞMALAR (üstüne yazılmadı; incele, gerekirse --force):")
         for c in conflicts:
             print(f"  - {c}")
-    print("Sonraki adım: doktor -> " + munin_cmd() + " doktor ; sonra YENİ bir oturumda 'munin, ben kimim?'")
+    if first_install:
+        print(welcome_text(a))
+    print("Sonraki adım: doktor -> " + munin_cmd() + " doktor ; sonra YENİ bir oturumda 'munin, beni tanıyor musun?'")
     return 3 if conflicts and not force else 0
 
 

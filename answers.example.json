@@ -1,12 +1,15 @@
 {
-  "name": "Ayşe",
   "level": "A",
-  "roles": ["fabric"],
+  "roles": [
+    "fabric"
+  ],
   "work": "satış raporları hazırlıyorum",
   "vault": "~/munin",
   "history": "later",
-  "hourly": false,
-  "packs": ["fabric"],
+  "hourly": true,
+  "packs": [
+    "fabric"
+  ],
   "tone": "",
   "language": "tr"
 }

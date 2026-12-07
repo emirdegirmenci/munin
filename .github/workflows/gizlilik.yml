@@ -1,0 +1,53 @@
+# Repoya kisisel veri girmesin: her PR'da (acilis, yeni commit, baslik/govde duzenleme) ve main'e push'ta.
+# Tarayici (engine/privacy.py) yalniz standart kutuphane kullanir; bulunan degeri gunluge basmaz.
+# PR'da TABAN daldaki tarayici calisir: PR kendi denetleyicisini degistirerek gecemez.
+name: gizlilik
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Guvenilen tarayiciyi sec
+        env:
+          TABAN: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$TABAN" ] && git cat-file -e "$TABAN:engine/privacy.py" 2>/dev/null; then
+            git show "$TABAN:engine/privacy.py" > "$RUNNER_TEMP/privacy.py"
+            echo "tarayici: taban ($TABAN)"
+          else
+            cp engine/privacy.py "$RUNNER_TEMP/privacy.py"
+            echo "tarayici: bu commit (tabanda yok, ilk kurulum)"
+          fi
+      - name: Izlenen dosyalar ve adlari
+        run: python "$RUNNER_TEMP/privacy.py" --repo .
+      - name: Commit'ler (yazar e-postasi, mesaj, eklenen satirlar)
+        env:
+          TABAN: ${{ github.event.pull_request.base.sha || github.event.before }}
+          UC: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -n "$TABAN" ] && [ "$TABAN" != "0000000000000000000000000000000000000000" ]; then
+            python "$RUNNER_TEMP/privacy.py" --cwd . --git-range "$TABAN..$UC"
+          else
+            python "$RUNNER_TEMP/privacy.py" --cwd . --git-range "$UC"     # ilk push: tum gecmis
+          fi
+      - name: PR basligi ve govdesi
+        if: github.event_name == 'pull_request'
+        env:
+          BASLIK: ${{ github.event.pull_request.title }}
+          GOVDE: ${{ github.event.pull_request.body }}
+        run: printf '%s\n%s\n' "$BASLIK" "$GOVDE" | python "$RUNNER_TEMP/privacy.py" --stdin

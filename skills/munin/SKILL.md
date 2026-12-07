@@ -34,6 +34,11 @@ Bug/iş/açık uç: `--kind bug|gorev|acik` (+ `--prio p0..p3`, söylenmediyse p
 Anlamlı bir iş bitince: `munin gorev-kaydet --istek "ne istendi" --yapilan "ne yapıldı, sonuç"
 [--karar ...] [--acik ...]`. Soru-cevapsa kaydetme.
 
+## Proje olmayan klasör
+Satırda `proje=genel · tüm projeler: ...` görürsen oturum bir projeye bağlı olmayan klasörde açılmıştır
+(masaüstü, ev dizini, klasörsüz oturum); sayılar bütün projelerindir. Kullanıcı geçmişe dönük bir şey
+sorarsa ("hatırla", "geçenlerde", "daha önce", "neden yapmadın") cevaplamadan önce `munin ara <terim>`.
+
 ## Bekleyen oturum (kuyruk)
 SessionStart satırında "N bekleyen oturum" varsa, anlamlı bir işin SONUNDA kullanıcıyı bekletmeden
 1 oturum işle: `munin kuyruk list` → `munin kuyruk show <sid> --part 1` (SON PARÇA diyene kadar
@@ -44,6 +49,26 @@ parçaları oku) → kalıcı şeyler için `munin kaydet --kind ... --add "..."
 ## Notlar
 `notes/<konu>/` yalnız kullanıcı isteyince oluşturulur (toplantı notu, yapılacaklar). Kullanıcının
 repo'suna Munin notu yazma. `memory/` makinenindir, elle yazma.
+
+## Munin'i geliştirmek (katkı)
+Munin'in kendisinde hata ya da iyileştirme görürsen (komut çöktü, bir kural yanlış yönlendirdi, kullanıcı
+aynı şeyi tekrar düzeltti), doğal bir arada BİR KEZ sor: "Munin'de şunu düzeltebilirim; Munin reposuna PR
+olarak göndereyim mi? PR senin GitHub hesabınla gider, anonim değildir." Hayır derse bir daha önerme.
+Evet derse:
+1. `gh auth status` çalışmıyorsa dur, kullanıcıya söyle. Repo: `emirdegirmenci/munin` (fork + yeni dal).
+2. Yalnız `engine/`, `skills/`, `packs/`, `KURULUM.md`, `README.md`, `CHANGELOG.md` değişsin. Vault içeriği,
+   konuşma metni, kişisel yol, ad, e-posta, kurum bilgisi KOYMA; örnek gerekiyorsa uydur ("Ayşe", example.com).
+3. Commit yazarını noreply yap: `gh api user --jq '.id,.login'` → `git -c user.name=<login>
+   -c user.email=<id>+<login>@users.noreply.github.com commit ...`.
+4. Push'tan önce ikisi de temiz olmalı: `munin gizlilik --repo .` ve `munin gizlilik --cwd . --git-range
+   origin/main..HEAD`. PR başlığı ve gövdesini `munin gizlilik --stdin`'e ver. Bulgu varsa düzelt; PR açma.
+   Tarayıcı bulduğu değeri göstermez; dosyayı açıp kendin bul.
+5. `gh pr create`: başlık ne düzeldi, gövde neden ve nasıl denendiği. Repodaki "gizlilik" kontrolü PR'da
+   tekrar çalışır; kırmızıysa düzelt.
+Kod değişikliği yerine yalnız sorun bildirmek (issue) istenirse aynı kurallar geçerli: kullanıcıya sor, "issue
+senin GitHub hesabınla gider, anonim değildir" de, başlık ve gövdeyi `munin gizlilik --stdin`'den geçir;
+konuşma metni, dosya yolu, ad ya da kurum bilgisi koyma. Başlığı ve gövdeyi bir dosyaya yaz, O DOSYAYI tara,
+`gh issue create -R emirdegirmenci/munin --title "..." --body-file <taranan dosya>` ile gönder (etkileşimli giriş açma).
 
 ## Kanıtlı öneriler ve tanışma
 SessionStart satırı bazen "uygun bir arada öner/sor" der. İş ortasında sorma; doğal bir arada tek

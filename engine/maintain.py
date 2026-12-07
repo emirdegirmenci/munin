@@ -16,6 +16,7 @@ Tetik: SessionStart (gunde en fazla bir kez, arka planda), saatlik is, doktor, `
 
 import argparse
 import datetime
+import time
 import json
 import os
 import re
@@ -246,6 +247,11 @@ def compact_queue(vault: Path, today: datetime.date = None) -> int:
     except (OSError, ValueError):
         return 0
     n = 0
+    stale_red = time.time() - 7 * 86400            # bosta taramanin reddi: 3 gunluk pencerenin cok disi
+    for sid in [s for s, v in q.items() if v.get("status") == "red"
+                and float(v.get("done_mtime") or 0) < stale_red]:
+        del q[sid]
+        n += 1
     for sid, v in q.items():
         if v.get("status") not in ("done", "skip") or "transcript" not in v:
             continue
@@ -254,7 +260,7 @@ def compact_queue(vault: Path, today: datetime.date = None) -> int:
         except ValueError:
             continue
         if (today - done).days > QUEUE_KEEP_DAYS:
-            q[sid] = {k: v[k] for k in ("status", "done_events", "done_at", "project") if k in v}
+            q[sid] = {k: v[k] for k in ("status", "done_events", "done_at", "done_mtime", "project") if k in v}
             n += 1
     if n:
         tmp = p.with_suffix(".tmp")

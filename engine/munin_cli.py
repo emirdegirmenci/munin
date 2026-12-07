@@ -127,7 +127,7 @@ def cmd_ayarlar(rest) -> int:
             save_config(cfg)
             print("güncellendi: " + ", ".join(changed))
             if "hourly" in changed:
-                print("Saatlik işi açmak/kapatmak için: munin_cli.py saatlik kur|kaldir")
+                print("Zamanlayıcıyla birlikte açmak/kapatmak için: munin saatlik ac | munin saatlik kapat")
             if set(changed) & {"name", "level", "roles", "work", "tone"}:
                 print("CLAUDE.md'deki kısa profil satırını yenilemek için kurucuyu tekrar çalıştır: "
                       "install.py --apply --from-config")
@@ -307,7 +307,7 @@ def cmd_doktor(rest) -> int:
                         "Bu değişkenleri kaldır ya da saatlik işi kapat (ücretli API kullanılmasın)")
         import scheduler
         st = scheduler.status()
-        bad += not _row(st.startswith("kurulu"), "saatlik iş", st, "munin_cli.py saatlik kur")
+        bad += not _row(st == "kurulu", "saatlik iş", st, "munin saatlik ac")   # "kurulu değil" de 'kurulu' ile baslar
     if "fabric" in (cfg.get("packs") or []):
         fd = munin_home() / "packs" / "fabric" / "fabric_doctor.py"
         if fd.is_file() and not quick:
@@ -338,6 +338,8 @@ def main() -> int:
         return cmd_paket(rest)
     if cmd == "saatlik":
         return run("scheduler.py", *(rest or ["durum"]))
+    if cmd == "gizlilik":
+        return run("privacy.py", *(rest or ["--repo", "."]))
     if cmd == "fabric":
         fd = munin_home() / "packs" / "fabric" / "fabric_doctor.py"
         if not fd.is_file():

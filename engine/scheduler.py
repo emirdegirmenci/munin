@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """munin scheduler: ISTEGE BAGLI saatlik is (varsayilan KAPALI).
 
-  scheduler.py kur      Windows Gorev Zamanlayici (schtasks) / macOS launchd ile saatlik is kurar
-  scheduler.py kaldir   kaldirir
+  scheduler.py ac       TEK KOMUT (1.1.0): zamanlayiciyi kurar, dogrular, ayari (hourly) ancak sonra yazar
+  scheduler.py kapat    zamanlayiciyi kaldirir, dogrular, ayari yazar
+  scheduler.py kur      Windows Gorev Zamanlayici (schtasks) / macOS launchd ile saatlik is kurar (yalniz OS)
+  scheduler.py kaldir   kaldirir (yalniz OS)
   scheduler.py durum    kurulu mu
-  scheduler.py run      saatlik is: aktar (model yok) -> bakim -> kuyrukta bekleyen varsa
-                        `claude -p` ile 1-3 oturumdan kayit cikar (kullanicinin kendi aboneligi)
+  scheduler.py run      saatlik is: aktar (model yok) -> bosta kalan oturumlari kuyruga al (model yok) ->
+                        kuyrukta bekleyen varsa `claude -p` ile 1-3 oturumdan kayit cikar -> eslesmemis
+                        istek varsa gorev doldur (kullanicinin kendi aboneligi). Islenecek sey yoksa model yok.
 
 Model yalniz burada ve yalniz config.json "hourly": true iken cagrilir. Arac (tool) izni verilmez:
 `claude -p`'ye ozet metin stdin'den gider, JSON kayit doner, kayitlar dogrulanip deftere yazilir.
@@ -167,11 +170,15 @@ def process_queue(vault: Path, max_sessions: int = MAX_SESSIONS) -> dict:
     if q.ingest_inbox(vault, data):
         q.qsave(vault, data)
     for sid, v in q.pending(data)[:max_sessions]:
+        try:                                         # islenen kopyanin zamani: sonra yazilan kacmasin
+            read_mtime = Path(v["transcript"]).stat().st_mtime
+        except OSError:
+            read_mtime = None
         meta, events = q.parse(Path(v["transcript"]))
         parts = q.digest(events, v.get("offset", 0))
         text = "".join(parts)[-MAX_CHARS:]
         if not text.strip():
-            q.mark(vault, sid, "skip", reason="bos")
+            q.mark(vault, sid, "skip", reason="bos", done_events=len(events), done_mtime=read_mtime)
             continue
         out = run_model(vault, EXTRACT.format(user=user_name(), n=MAX_RECORDS), text,
                         model="haiku", timeout=300)
@@ -181,7 +188,7 @@ def process_queue(vault: Path, max_sessions: int = MAX_SESSIONS) -> dict:
             data = q.qload(vault)
             tries = int(data.get(sid, {}).get("tries", 0)) + 1
             if tries >= MAX_TRIES:
-                q.mark(vault, sid, "skip", reason="model cevap vermedi")
+                q.mark(vault, sid, "skip", reason="model cevap vermedi", done_events=len(events), done_mtime=read_mtime)
             else:
                 data[sid]["tries"] = tries
                 q.qsave(vault, data)
@@ -196,7 +203,7 @@ def process_queue(vault: Path, max_sessions: int = MAX_SESSIONS) -> dict:
                      ts=f"{day}T12:00:00", conf="med")
             clean.append(r)
         written = append_records(vault, clean) if clean else []
-        q.mark(vault, sid, "done", records=len(written))
+        q.mark(vault, sid, "done", records=len(written), done_events=len(events), done_mtime=read_mtime)
         stats["oturum"] += 1
         stats["kayit"] += len(written)
     return stats
@@ -223,6 +230,11 @@ def cmd_run() -> int:
         elif cfg.get("hourly"):
             os.environ["MUNIN_ALLOW_LLM"] = "1"
             import munin_queue as q
+            data = q.qload(vault)                   # 1.1.0: kapanmayan oturumlar (model yok)
+            if q.ingest_inbox(vault, data):        # gelen kutusu dosyalari silindi: once kalici yaz
+                q.qsave(vault, data)
+            res["bosta"] = q.sweep_idle(vault, data)
+            q.qsave(vault, data)
             _m, pending = q.pending_count(vault)
             if pending:
                 res["kuyruk"] = process_queue(vault)
@@ -236,8 +248,42 @@ def cmd_run() -> int:
     return 0
 
 
+def cmd_ac(on: bool) -> int:
+    """Tek komut (1.1.0): zamanlayiciyi kur/kaldir, durumu DOGRULA, ayari ancak o zaman yaz.
+    Basarisizsa ayar eski degerinde kalir; her deneme gunluge (eski -> yeni, sonuc) yazilir."""
+    from munin_profile import save_config
+    cfg = load_config()
+    old = bool(cfg.get("hourly"))
+    if os.environ.get("MUNIN_NO_SCHEDULER"):
+        rc, st = 0, "zamanlayıcı atlandı (test)"
+        ok = True
+    else:
+        rc = cmd_kur() if on else cmd_kaldir()
+        st = status()
+        ok = (st == "kurulu") if on else (st != "kurulu")   # "kurulu değil" de 'kurulu' ile baslar
+        ok = ok and (rc == 0 or not on)
+    if ok:
+        cfg["hourly"] = on
+        save_config(cfg)
+    vault = vault_default()
+    if vault.is_dir():
+        log(vault, "saatlik", f"saatlik {'ac' if on else 'kapat'}: hourly {str(old).lower()} -> "
+                              f"{str(on if ok else old).lower()}, zamanlayici={st}, rc={rc}")
+    if on:
+        print("saatlik iş açık: işlenecek konuşma ya da görev yoksa model çağrısı yok "
+              f"({st})." if ok else f"saatlik iş açılamadı: zamanlayıcı {st}. Ayar değişmedi. 'munin doktor' ile bak.")
+    else:
+        print(f"saatlik iş kapalı ({st})." if ok else
+              f"saatlik iş kapatılamadı: zamanlayıcı hâlâ {st}. Ayar değişmedi. 'munin doktor' ile bak.")
+    return 0 if ok else 1
+
+
 def main() -> int:
     cmd = sys.argv[1] if len(sys.argv) > 1 else "durum"
+    if cmd in ("ac", "aç"):
+        return cmd_ac(True)
+    if cmd == "kapat":
+        return cmd_ac(False)
     if cmd in ("kur", "install"):
         return cmd_kur()
     if cmd in ("kaldir", "kaldır", "uninstall"):

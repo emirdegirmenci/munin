@@ -4,6 +4,37 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [1.1.0] - 2026-12-07
+
+### Eklenenler
+- Masaüstünde ya da klasörsüz açıp günlerce kapatmadığın sohbetler de artık deftere girer: saatlik iş, bir
+  saattir sessiz duran son 3 günün konuşmalarını kuyruğa alır.
+- Saatlik iş kapalıysa ve işlenmeyi bekleyen konuşman varsa Munin bunu bir kez söyler; açmak tek komut:
+  `munin saatlik ac` (zamanlayıcıyı kurar, çalıştığını doğrular, ancak sonra ayarı açar). İşlenecek konuşma ya da görev
+  yoksa model çağrısı yok.
+- Repoya kişisel veri girmesin diye tarayıcı: `munin gizlilik`. Her PR'da GitHub'da da çalışır; bulduğu değeri
+  ekrana basmaz. Munin'de hata bulan Claude, sana sorup onayınla PR açabilir (önce bu taramadan geçer).
+- İlk kurulumda kısa bir "Munin nedir, nasıl çalışır" açıklaması.
+
+### Değiştirilenler
+- Kurulumda adın sorulmaz; Munin seninle adınla değil, doğal konuşur.
+- İsteğe bağlı sorular (öneri, tanışma, saatlik iş) en fazla haftada bir gelir; sürüm bildirimi bunun dışında.
+- `munin ara` aynı konuda çok kayıt varken yeni kayıtları biraz öne alır (alaka skoruna en çok %30,
+  yarı ömrü 30 gün; "hangi aşamada kalmıştı", "geçenlerde" gibi sorular). Çok daha alakalı eski kayıt
+  yine üstte kalır. Gösterilen skor ve "sonuç yok" eşiği değişmedi; `munin unut` adayları eskisi gibi
+  yalnız alakaya göre sıralanır. 40 soruluk ölçümde (18'i gerçek kullanıcı sorusu) ilk 5'te doğru
+  kaydı bulma 0,88'den 0,93'e (gerçek sorularda 0,83'ten 0,89'a), MRR 0,75'ten 0,80'e çıktı.
+- Proje olmayan bir klasörde (masaüstü, ev dizini, klasörsüz oturum) açılan oturum artık boş sayılarla
+  başlamaz: SessionStart satırı bütün projelerin açık işlerini, derslerini ve son hareketli projeleri
+  gösterir.
+
+## [1.0.1] - 2026-12-07
+
+### Düzeltilenler
+- `munin fabric` her çağrıda, `munin gecmis --tum` / `--days N` ise oturumları kuyruğa ekledikten sonra
+  `UnboundLocalError` ile çöküyordu (kurulumun 6. ve 7. adımları). `main()` içindeki yerel import
+  kaldırıldı. (#1, teşekkürler @bsakrulu)
+
 ## [1.0.0] - 2026-12-06 — ilk sürüm
 
 ### Eklenenler
