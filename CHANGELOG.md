@@ -4,6 +4,13 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [1.1.2] - 2026-12-07
+
+### Özet
+- Codex'in betiklerle çalıştırılan (`codex exec`) oturumları artık senin isteğin gibi görev olarak kaydedilmez
+- Daha önce böyle kaydedilmiş oturumlar saatlik işte bir kez düzeltilir, açık mesajlarından görev yazılmaz
+- Bu oturumlar kişisel öneri ve paket önerisi sayımına da girmez
+
 ## [1.1.1] - 2026-12-07
 
 ### Özet
