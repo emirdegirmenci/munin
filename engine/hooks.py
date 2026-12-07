@@ -35,21 +35,24 @@ LINE_CAP = 900          # SessionStart satiri: kisa tut (her oturuma giren metin
 
 
 def _counts(vault: Path, project: str) -> dict:
-    """project bos ise tum projeler. 'recent': son hareketli projeler (en yeni once)."""
+    """Sayilar. project 'genel' ise (oturum bir projeye bagli olmayan klasorde: masaustu, ev,
+    klasorsuz) ve baska proje varsa TUM projeler sayilir ('all': True). Defter bir kez okunur.
+    'recent': 'genel' disi projeler, en son hareket eden once."""
     from common import BOARD_KINDS, DONE_STATUSES, board_state, load_ledger, resolve
     recs = load_ledger(vault)
     active, _, _, _ = resolve(recs)
     states = board_state(recs)
-    mine = [r for r in active if not project or r.get("project") == project]
     last = {}
     for r in active:
         if r.get("project") and r.get("project") != "genel":
             last[r["project"]] = max(last.get(r["project"], ""), str(r.get("ts", "")))
+    every = project == "genel" and bool(last)
+    mine = [r for r in active if every or r.get("project") == project]
     open_items = [r for r in mine if r.get("kind") in BOARD_KINDS
                   and states.get(r["id"], ("todo", "p2"))[0] not in DONE_STATUSES]
     lessons = [r for r in active if r.get("kind") == "lesson"
-               and (r.get("project") in (project, "genel") or not r.get("project"))]
-    return {"open": len(open_items), "lessons": len(lessons), "mine": len(mine),
+               and (every or r.get("project") in (project, "genel") or not r.get("project"))]
+    return {"open": len(open_items), "lessons": len(lessons), "all": every,
             "recent": [p for p, _ in sorted(last.items(), key=lambda kv: kv[1], reverse=True)],
             "p0": len([r for r in open_items if states.get(r["id"], ("todo", "p2"))[1] == "p0"])}
 
@@ -86,11 +89,8 @@ def session_start(d: dict) -> str:
         return ""
     project = project_for_path(vault, d.get("cwd") or os.getcwd(), "genel")
     c = _counts(vault, project)
-    scope = ""
-    if project == "genel" and not c["mine"] and c["recent"]:
-        # 1.1.0: masaustu/ev/klasorsuz oturum bos sayilarla basliyordu; tum projelere bak.
-        c = _counts(vault, "")
-        scope = "tüm projeler: "
+    # 1.1.0: masaustu/ev/klasorsuz oturum yalniz 'genel'in (cogu zaman bos) sayilarini goruyordu.
+    scope = "tüm projeler: " if c["all"] else ""
     _mine, pending = munin_queue.pending_count(vault, project)
     parts = [f"{scope}{c['open']} açık iş" + (f" ({c['p0']} acil)" if c["p0"] else ""),
              f"{c['lessons']} ders", f"{pending} bekleyen oturum"]

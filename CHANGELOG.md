@@ -7,11 +7,14 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 ## [1.1.0] - 2026-12-07
 
 ### Değiştirilenler
-- `munin ara` aynı konuda çok kayıt varken en yeniyi öne alır ("hangi aşamada kalmıştı", "geçenlerde"
-  gibi sorular). Gösterilen skor ve "sonuç yok" eşiği değişmedi. 40 gerçek soruluk ölçümde ilk 5'te
-  doğru kaydı bulma 0,88'den 0,93'e, MRR 0,75'ten 0,80'e çıktı.
+- `munin ara` aynı konuda çok kayıt varken yeni kayıtları biraz öne alır (alaka skoruna en çok %30,
+  yarı ömrü 30 gün; "hangi aşamada kalmıştı", "geçenlerde" gibi sorular). Çok daha alakalı eski kayıt
+  yine üstte kalır. Gösterilen skor ve "sonuç yok" eşiği değişmedi; `munin unut` adayları eskisi gibi
+  yalnız alakaya göre sıralanır. 40 soruluk ölçümde (18'i gerçek kullanıcı sorusu) ilk 5'te doğru
+  kaydı bulma 0,88'den 0,93'e (gerçek sorularda 0,83'ten 0,89'a), MRR 0,75'ten 0,80'e çıktı.
 - Proje olmayan bir klasörde (masaüstü, ev dizini, klasörsüz oturum) açılan oturum artık boş sayılarla
-  başlamaz: SessionStart satırı bütün projelerin açık işlerini ve son hareketli projeleri gösterir.
+  başlamaz: SessionStart satırı bütün projelerin açık işlerini, derslerini ve son hareketli projeleri
+  gösterir.
 
 ## [1.0.1] - 2026-12-07
 

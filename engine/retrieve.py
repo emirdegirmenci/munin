@@ -51,8 +51,9 @@ WHOLE = ((KB, "makale"), (PEOPLE, "varlık"))
 SCORE_FLOOR = 2.0
 # Tazelik: ayni konuda cok kayit varken "hangi asamada kaldi / gecenlerde" sorusu en yeniyi ister.
 # Siralama anahtari = skor x (1 + RECENCY_W x 0.5^(yas/RECENCY_HALF)). Gosterilen skor ve
-# cekimserlik esigi saf alaka skorudur. Kalibrasyon: 40 soruluk gercek olcum seti (1.1.0):
-# recall@5 0.88 -> 0.93, MRR 0.75 -> 0.80.
+# cekimserlik esigi saf alaka skorudur. Kalibrasyon (1.1.0): 40 soruluk olcum seti (18'i gercek
+# kullanici sorusu, 22'si kayittan turetilmis): recall@5 0.88 -> 0.93, MRR 0.75 -> 0.80; gercek
+# sorularda recall@5 0.83 -> 0.89.
 RECENCY_W = 0.3
 RECENCY_HALF = 30
 LABEL_NOTE = 240
@@ -296,7 +297,7 @@ def _recency(day, ref) -> float:
 
 
 def search(vault: Path, query: str, k: int = 5, ledger_only: bool = False, kinds=None,
-           today=None):
+           today=None, recency: bool = True):
     """[{id, kind, day, label, score, heading, flag, source[, stale_report]}].
 
     id: defter kaydi icin kayit id'si; not blogu icin '<yol>#<n>'; kb/people icin eski bicim.
@@ -305,6 +306,7 @@ def search(vault: Path, query: str, k: int = 5, ledger_only: bool = False, kinds
     ledger_only: yalniz defter kayitlari (forget.py gibi kayit id'si bekleyen okuyucular icin).
     kinds: yalniz bu turler (or. ("lesson",)); None = hepsi.
     today: tazelik hesabinin bugunu (YYYY-MM-DD); None = bugun. Testler sabitler.
+    recency: False = yalniz alaka sirasi (forget.py: silinecek aday tazelikle one gecmesin).
     """
     q = set(tokens(query))
     if not q:
@@ -350,7 +352,7 @@ def search(vault: Path, query: str, k: int = 5, ledger_only: bool = False, kinds
         if need > 1 and s < SCORE_FLOOR:
             continue
         key = blk["id"] if src == LEDGER else src
-        r = s * _recency(day, ref)
+        r = s * _recency(day, ref) if recency else s
         if key not in best or r > best[key][0]:
             best[key] = (r, s, blk, src, kind, day, flag)
     ranked, seen = [], set()
