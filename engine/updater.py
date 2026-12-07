@@ -309,14 +309,17 @@ def section(text: str, version) -> str:
 
 def bullets(text: str, n: int = 3) -> list:
     """Ilk n madde; girintili devam satirlari maddeye eklenir (1.1.1: bildirim cumle ortasinda kesiliyordu)."""
-    out = []
+    out, cont = [], False
     for ln in (text or "").splitlines():
         if ln.startswith("- "):
             if len(out) >= n:
                 break
             out.append(ln[2:].strip())
-        elif out and ln.startswith("  ") and ln.strip():
-            out[-1] += " " + ln.strip()
+            cont = True
+        elif cont and ln.startswith("  ") and ln.strip() and not ln.strip().startswith(("- ", "* ")):
+            out[-1] += " " + ln.strip()               # ayni maddenin devam satiri
+        else:
+            cont = False                              # bos satir, baslik ya da alt liste: madde bitti
     return out[:n]
 
 
@@ -958,7 +961,9 @@ def _days_since(day) -> int:
 
 
 def _fit(head: str, items: list, tail: str, limit: int = NOTICE_MAX) -> str:
-    items = list(items)
+    """Maddeleri '; ' ile birlestir; madde sonundaki nokta atilir (tail zaten '.' ile baslar).
+    Sigmazsa sondan madde dusulur; tek madde kalirsa KELIME sinirinda kesilir (1.1.1)."""
+    items = [str(x).strip().rstrip(".;").rstrip() for x in items if str(x).strip()]
     while True:
         text = head + ("; ".join(items) if items else "") + tail
         if len(text) <= limit or not items:
@@ -966,9 +971,11 @@ def _fit(head: str, items: list, tail: str, limit: int = NOTICE_MAX) -> str:
         if len(items) > 1:
             items.pop()
         else:
-            room = limit - len(head) - len(tail) - 1
-            items = [items[0][:max(room, 10)] + "…"]
-            text = head + items[0] + tail
+            room = max(limit - len(head) - len(tail) - 1, 10)
+            cut = items[0][:room]
+            if " " in cut[1:]:
+                cut = cut[:cut.rstrip().rfind(" ")]
+            text = head + cut.rstrip(" ,;:") + "…" + tail
             return text[:limit]
 
 

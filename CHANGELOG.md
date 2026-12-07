@@ -7,12 +7,12 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 ## [1.1.1] - 2026-12-07
 
 ### Özet
-- Masaüstünde ya da klasörsüz açtığın sohbetler de artık Munin'e girer (saatlik iş açıksa).
-- Repoya kişisel veri girmesin diye `munin gizlilik` taraması eklendi; her PR'da GitHub'da da çalışır.
-- Kurulumda adın sorulmaz; ilk kurulumda Munin kısaca kendini anlatır.
+- Masaüstünde ya da klasörsüz açtığın sohbetler de artık Munin'e girer (saatlik iş açıksa)
+- Repoya kişisel veri girmesin diye `munin gizlilik` taraması eklendi, her PR'da GitHub'da da çalışır
+- Güncelleme bildirimi artık maddeleri cümle ya da kelime ortasında kesmiyor
 
-### Düzeltilenler
-- Güncelleme bildirimi uzun maddeleri cümle ortasında kesiyordu; artık maddenin tamamı gösterilir.
+### Değiştirilenler
+- Kurulumda adın sorulmaz; ilk kurulumda Munin kısaca kendini anlatır (1.1.0'dan beri)
 
 ## [1.1.0] - 2026-12-07
 
