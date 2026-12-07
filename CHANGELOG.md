@@ -4,6 +4,16 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [1.1.1] - 2026-12-07
+
+### Özet
+- Masaüstünde ya da klasörsüz açtığın sohbetler de artık Munin'e girer (saatlik iş açıksa).
+- Repoya kişisel veri girmesin diye `munin gizlilik` taraması eklendi; her PR'da GitHub'da da çalışır.
+- Kurulumda adın sorulmaz; ilk kurulumda Munin kısaca kendini anlatır.
+
+### Düzeltilenler
+- Güncelleme bildirimi uzun maddeleri cümle ortasında kesiyordu; artık maddenin tamamı gösterilir.
+
 ## [1.1.0] - 2026-12-07
 
 ### Eklenenler

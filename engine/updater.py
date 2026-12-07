@@ -308,13 +308,16 @@ def section(text: str, version) -> str:
 
 
 def bullets(text: str, n: int = 3) -> list:
+    """Ilk n madde; girintili devam satirlari maddeye eklenir (1.1.1: bildirim cumle ortasinda kesiliyordu)."""
     out = []
     for ln in (text or "").splitlines():
         if ln.startswith("- "):
-            out.append(ln[2:].strip())
             if len(out) >= n:
                 break
-    return out
+            out.append(ln[2:].strip())
+        elif out and ln.startswith("  ") and ln.strip():
+            out[-1] += " " + ln.strip()
+    return out[:n]
 
 
 # --- kilit ---------------------------------------------------------------------------------------
