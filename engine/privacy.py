@@ -41,11 +41,12 @@ _SECRETS = [re.compile(p) for p in (
     r"\bAKIA[0-9A-Z]{16}\b", r"\bAIza[0-9A-Za-z_-]{35}\b", r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{10,}",                      # JWT
-    r"(?i)\b(?:api[_-]?key|secret|token|password|passwd|parola|sifre|şifre)\b\s*[:=]\s*['\"]?"
-    r"[A-Za-z0-9_\-/+=.]{16,}(?![A-Za-z0-9_\-/+=.(])")]               # anahtar = deger (kod cagrisi degil)
+    # anahtar = deger: APP_TOKEN, POSTGRES_PASSWORD gibi onekli adlar da; kod cagrisi (x.y()) degil
+    r"(?i)(?<![A-Za-z0-9])(?:[A-Za-z0-9]+_)*(?:api[_-]?key|secret|token|password|passwd|parola|sifre|şifre)"
+    r"(?![A-Za-z0-9])\s*[:=]\s*['\"]?[A-Za-z0-9_\-/+=.]{16,}(?![A-Za-z0-9_\-/+=.(])")]
 _GUID = re.compile(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
-# Virgul/nokta ayirici olabilir (CSV); yalniz ondalik sayinin parcasi (12.<11 hane>) dislanir.
-_TC = re.compile(r"(?<!\d)(?<!\d[.,])[1-9]\d{10}(?!\d)(?![.,]\d)")
+# Virgul CSV ayiricisidir (komsu hucre sayi olabilir); yalniz noktali ondalik parca (12.<11 hane>) dislanir.
+_TC = re.compile(r"(?<!\d)(?<!\d\.)[1-9]\d{10}(?!\d)(?!\.\d)")
 BINARY_EXT = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".zip", ".pyc", ".db", ".woff", ".woff2"}
 
 
@@ -129,8 +130,9 @@ def scan_file(path: Path, rel: str, res: dict) -> None:
 def scan_paths(paths):
     res = _empty()
     for base in map(Path, paths):
-        if not base.exists():                 # eksik hedef 'temiz' sayilmaz
-            res["okunamayan"].append(str(base.name or base))
+        if not base.exists():                 # eksik hedef 'temiz' sayilmaz; adi da basilmaz
+            name = str(base.name or base)
+            res["okunamayan"].append("[gizli-hedef-adi]" if scan_text(name, "") else name)
             continue
         files = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file()
                                                      and ".git" not in p.parts and "__pycache__" not in p.parts)
@@ -158,17 +160,25 @@ def scan_git_range(repo: Path, rng: str):
     res = _empty()
     git = ["git", "-C", str(repo), "log", "--no-color"]
     meta = subprocess.run(git + ["--format=%an <%ae>%n%cn <%ce>%n%B", rng], capture_output=True)
-    patch = subprocess.run(git + ["--format=", "-p", "--text", rng], capture_output=True)
+    patch = subprocess.run(git + ["--format=", "-p", "--text", "--diff-merges=first-parent", rng],
+                           capture_output=True)
     if meta.returncode != 0 or patch.returncode != 0:
         res["okunamayan"].append(f"git log {rng}")
         return res
     res["bulgular"] += scan_text(meta.stdout.decode("utf-8", "replace"), f"git:{rng}:commit")
-    added = []
+    added, header = [], False
     for line in patch.stdout.decode("utf-8", "replace").splitlines():
-        if line.startswith("+++ b/"):
-            added.append(line[6:])            # yeni dosya adi
-        elif line.startswith("+") and not line.startswith("+++"):
-            added.append(line[1:])
+        if line.startswith("diff --git "):
+            header = True                     # dosya basligi: '--- a/' ve '+++ b/' yalniz burada gelir
+            continue
+        if header and line.startswith("+++ "):
+            added.append(line[4:].removeprefix("b/").strip('"'))   # yeni dosya adi
+            header = False
+            continue
+        if line.startswith("@@"):
+            header = False
+        elif not header and line.startswith("+"):
+            added.append(line[1:])            # '++' ile baslayan icerik de eklenen satirdir
     res["bulgular"] += scan_text("\n".join(added), f"git:{rng}:ekleme")
     return res
 

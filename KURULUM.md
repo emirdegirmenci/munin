@@ -124,7 +124,7 @@ Adını sorma; kullanıcıyla adıyla değil, doğal konuş (kurucu kayıtlar i�
    bana geri yapıştırırsın; neyin kaydedileceğini sana gösterip onayınla yazarım" · B) Sonra *(varsayılan)* ·
    C) Hayır. → `about_import`: `now` | `later` | `no`. Kullanmadığı bir araçsa A'yı önerme.
 6. **Saatlik arka plan işi?** A) Açık *(önerilen; `claude` komutu terminalde çalışıyorsa varsayılan)* —
-   "daha iyi deneyim için açmanı öneririm: saatte bir, yalnız işlenmeyi bekleyen konuşma varsa, kendi Claude
+   "daha iyi deneyim için açmanı öneririm: saatte bir, yalnız işlenecek konuşma ya da görev varsa, kendi Claude
    aboneliğinle (Haiku) 1-3 konuşmayı deftere işler; masaüstünde ya da klasörsüz açtığın sohbetler de
    girer. İşlenecek konuşma ya da görev yoksa model çağrısı yok. Windows Görev Zamanlayıcı / macOS launchd; istediğin an
    kapatılır." · B) Kapalı — "konuşmalar yalnız açık oturumlar fırsat buldukça işlenir; bir kısmı deftere

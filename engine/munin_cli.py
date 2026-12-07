@@ -307,7 +307,7 @@ def cmd_doktor(rest) -> int:
                         "Bu değişkenleri kaldır ya da saatlik işi kapat (ücretli API kullanılmasın)")
         import scheduler
         st = scheduler.status()
-        bad += not _row(st.startswith("kurulu"), "saatlik iş", st, "munin_cli.py saatlik kur")
+        bad += not _row(st == "kurulu", "saatlik iş", st, "munin saatlik ac")   # "kurulu değil" de 'kurulu' ile baslar
     if "fabric" in (cfg.get("packs") or []):
         fd = munin_home() / "packs" / "fabric" / "fabric_doctor.py"
         if fd.is_file() and not quick:

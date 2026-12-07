@@ -67,7 +67,8 @@ Evet derse:
    tekrar çalışır; kırmızıysa düzelt.
 Kod değişikliği yerine yalnız sorun bildirmek (issue) istenirse aynı kurallar geçerli: kullanıcıya sor, "issue
 senin GitHub hesabınla gider, anonim değildir" de, başlık ve gövdeyi `munin gizlilik --stdin`'den geçir;
-konuşma metni, dosya yolu, ad ya da kurum bilgisi koyma; `gh issue create -R emirdegirmenci/munin`.
+konuşma metni, dosya yolu, ad ya da kurum bilgisi koyma. Başlığı ve gövdeyi bir dosyaya yaz, O DOSYAYI tara,
+`gh issue create -R emirdegirmenci/munin --title "..." --body-file <taranan dosya>` ile gönder (etkileşimli giriş açma).
 
 ## Kanıtlı öneriler ve tanışma
 SessionStart satırı bazen "uygun bir arada öner/sor" der. İş ortasında sorma; doğal bir arada tek

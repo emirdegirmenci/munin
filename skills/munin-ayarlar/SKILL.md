@@ -11,7 +11,7 @@ description: Ayar, profil, paket, kişisel hook/skill. Kullanıcı "munin ayarla
 {{MUNIN}} paket oner fabric   |   {{MUNIN}} paket reddet fabric
 {{MUNIN}} hooklarim   |   {{MUNIN}} hook ekle pazartesi-hatirlat   |   {{MUNIN}} hook kaldir pazartesi-hatirlat
 {{MUNIN}} skilllerim  |   {{MUNIN}} skill sil <ad>
-{{MUNIN}} saatlik durum | kur | kaldir
+{{MUNIN}} saatlik durum | ac | kapat     # ac/kapat: zamanlayıcı + ayar birlikte, doğrulayarak
 {{MUNIN}} ayarlar degistir auto_update=false   # "otomatik güncellemeyi kapat" (yalnız haber verir)
 {{MUNIN}} ayarlar degistir auto_check=false    # sürüm kontrolü için internete hiç çıkma
 ```

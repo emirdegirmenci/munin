@@ -245,8 +245,11 @@ def enqueue(vault: Path, q: dict, sid: str, path: Path, src: str, allow_old: boo
     meta, events = parse(path)
     if meta["user_turns"] < MIN_USER_TURNS:
         return "kisa"
-    if strict and not allow_old and not meta["first"]:
-        return "zaman-yok"
+    if strict and not allow_old:
+        try:                                  # bos ya da cozulemeyen baslangic: fail-closed
+            datetime.datetime.fromisoformat(str(meta["first"]).replace("Z", "+00:00"))
+        except ValueError:
+            return "zaman-yok"
     if not allow_old and before_cutoff(meta["first"], history_cutoff()):
         return "kurulumdan-once"
     if meta["cwd"] and _inside(meta["cwd"], vault):
@@ -305,7 +308,8 @@ def sweep_idle(vault: Path, q: dict, now: float = None, idle_min: int = IDLE_MIN
             st["eklendi"] += 1
             st["eklenen"].append(p.stem[:8])
         elif res in ("kisa", "kurulumdan-once", "munin-vault", "zaman-yok"):
-            q[p.stem] = {"status": "red", "reason": res, "done_mtime": mt, "transcript": str(p)}
+            if not cur or cur.get("status") == "red":     # islenmis kaydin ilerlemesi (offset) silinmesin
+                q[p.stem] = {"status": "red", "reason": res, "done_mtime": mt, "transcript": str(p)}
             st["red"] += 1
     return st
 

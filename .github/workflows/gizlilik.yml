@@ -43,7 +43,7 @@ jobs:
           if [ -n "$TABAN" ] && [ "$TABAN" != "0000000000000000000000000000000000000000" ]; then
             python "$RUNNER_TEMP/privacy.py" --cwd . --git-range "$TABAN..$UC"
           else
-            python "$RUNNER_TEMP/privacy.py" --cwd . --git-range "$UC~1..$UC"
+            python "$RUNNER_TEMP/privacy.py" --cwd . --git-range "$UC"     # ilk push: tum gecmis
           fi
       - name: PR basligi ve govdesi
         if: github.event_name == 'pull_request'
