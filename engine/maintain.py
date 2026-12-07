@@ -285,7 +285,8 @@ def suggest_pack(vault: Path, cfg: dict = None, texts=None) -> str:
             if mdb.db_path(vault).is_file():
                 con = mdb.connect(vault)
                 since = (datetime.datetime.now() - datetime.timedelta(days=7)).isoformat()
-                texts = [r[0] for r in con.execute("SELECT text FROM prompts WHERE ts>=? LIMIT 500",
+                texts = [r[0] for r in con.execute("SELECT p.text FROM prompts p JOIN sessions s ON s.sid=p.sid"
+                                                   " WHERE p.ts>=? AND s.internal=0 LIMIT 500",
                                                    (since,))]
                 mdb.close_all()
         except Exception:

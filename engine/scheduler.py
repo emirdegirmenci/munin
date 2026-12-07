@@ -221,7 +221,7 @@ def cmd_run() -> int:
         import tasks
         con = mdb.connect(vault)
         s = tasks.sync_since_install(vault, con)
-        res = {"aktarim": s}
+        res = {"aktarim": s, "codex_ic": tasks.mark_codex_exec_internal(vault, con)}
         cfg = load_config()
         from common import paid_env_present
         paid = paid_env_present()
