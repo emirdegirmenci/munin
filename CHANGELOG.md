@@ -4,6 +4,13 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [1.0.1] - 2026-12-07
+
+### Düzeltilenler
+- `munin fabric` her çağrıda, `munin gecmis --tum` / `--days N` ise oturumları kuyruğa ekledikten sonra
+  `UnboundLocalError` ile çöküyordu (kurulumun 6. ve 7. adımları). `main()` içindeki yerel import
+  kaldırıldı. (#1, teşekkürler @bsakrulu)
+
 ## [1.0.0] - 2026-12-06 — ilk sürüm
 
 ### Eklenenler
