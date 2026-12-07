@@ -34,6 +34,11 @@ Bug/iş/açık uç: `--kind bug|gorev|acik` (+ `--prio p0..p3`, söylenmediyse p
 Anlamlı bir iş bitince: `munin gorev-kaydet --istek "ne istendi" --yapilan "ne yapıldı, sonuç"
 [--karar ...] [--acik ...]`. Soru-cevapsa kaydetme.
 
+## Proje olmayan klasör
+Satırda `proje=genel · tüm projeler: ...` görürsen oturum bir projeye bağlı olmayan klasörde açılmıştır
+(masaüstü, ev dizini, klasörsüz oturum); sayılar bütün projelerindir. Kullanıcı geçmişe dönük bir şey
+sorarsa ("hatırla", "geçenlerde", "daha önce", "neden yapmadın") cevaplamadan önce `munin ara <terim>`.
+
 ## Bekleyen oturum (kuyruk)
 SessionStart satırında "N bekleyen oturum" varsa, anlamlı bir işin SONUNDA kullanıcıyı bekletmeden
 1 oturum işle: `munin kuyruk list` → `munin kuyruk show <sid> --part 1` (SON PARÇA diyene kadar

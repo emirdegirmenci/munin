@@ -13,6 +13,7 @@ diskten silinen dosya indeksten duser. Indeks gecici dosyaya yazilip os.replace 
 """
 
 import argparse
+import datetime
 import hashlib
 import json
 import math
@@ -48,6 +49,12 @@ WHOLE = ((KB, "makale"), (PEOPLE, "varlık"))
 # sorguda cok yaygin terimin (or. proje adi) idf'i dusuk, skoru esigin altinda kalir ama eslesme
 # gercektir; terim geciyorsa en iyi sonuclar doner. Kalibrasyon: gercek vault kopyasi.
 SCORE_FLOOR = 2.0
+# Tazelik: ayni konuda cok kayit varken "hangi asamada kaldi / gecenlerde" sorusu en yeniyi ister.
+# Siralama anahtari = skor x (1 + RECENCY_W x 0.5^(yas/RECENCY_HALF)). Gosterilen skor ve
+# cekimserlik esigi saf alaka skorudur. Kalibrasyon: 40 soruluk gercek olcum seti (1.1.0):
+# recall@5 0.88 -> 0.93, MRR 0.75 -> 0.80.
+RECENCY_W = 0.3
+RECENCY_HALF = 30
 LABEL_NOTE = 240
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _STALE = re.compile(r"^\|\s*BAYAT\s*\|\s*`defter ([^`\s]+)`")
@@ -274,7 +281,22 @@ def stale_ids(vault: Path):
 
 
 # --- arama -----------------------------------------------------------------------------------
-def search(vault: Path, query: str, k: int = 5, ledger_only: bool = False, kinds=None):
+def _day(s):
+    try:
+        return datetime.date.fromisoformat(str(s or "")[:10])
+    except ValueError:
+        return None
+
+
+def _recency(day, ref) -> float:
+    d = _day(day)
+    if d is None:
+        return 1.0
+    return 1.0 + RECENCY_W * 0.5 ** (max(0, (ref - d).days) / RECENCY_HALF)
+
+
+def search(vault: Path, query: str, k: int = 5, ledger_only: bool = False, kinds=None,
+           today=None):
     """[{id, kind, day, label, score, heading, flag, source[, stale_report]}].
 
     id: defter kaydi icin kayit id'si; not blogu icin '<yol>#<n>'; kb/people icin eski bicim.
@@ -282,6 +304,7 @@ def search(vault: Path, query: str, k: int = 5, ledger_only: bool = False, kinds
     Kaynak basina en iyi blok doner. Esik altinda bos liste (cekimserlik).
     ledger_only: yalniz defter kayitlari (forget.py gibi kayit id'si bekleyen okuyucular icin).
     kinds: yalniz bu turler (or. ("lesson",)); None = hepsi.
+    today: tazelik hesabinin bugunu (YYYY-MM-DD); None = bugun. Testler sabitler.
     """
     q = set(tokens(query))
     if not q:
@@ -310,6 +333,7 @@ def search(vault: Path, query: str, k: int = 5, ledger_only: bool = False, kinds
     if len(idf) < need:
         return []
     k1, b = 1.4, 0.72
+    ref = _day(today) or datetime.date.today()
     best = {}
     for blk, src, kind, day, flag in docs:
         tf = blk["tf"]
@@ -326,10 +350,11 @@ def search(vault: Path, query: str, k: int = 5, ledger_only: bool = False, kinds
         if need > 1 and s < SCORE_FLOOR:
             continue
         key = blk["id"] if src == LEDGER else src
-        if key not in best or s > best[key][0]:
-            best[key] = (s, blk, src, kind, day, flag)
+        r = s * _recency(day, ref)
+        if key not in best or r > best[key][0]:
+            best[key] = (r, s, blk, src, kind, day, flag)
     ranked, seen = [], set()
-    for item in sorted(best.values(), key=lambda x: -x[0]):
+    for _r, *item in sorted(best.values(), key=lambda x: -x[0]):
         sig = (item[1].get("heading", ""), item[1]["label"])
         if sig in seen:  # ayni not iki klasore kopyalanmis: bir kez goster
             continue
