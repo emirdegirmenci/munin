@@ -338,6 +338,8 @@ def main() -> int:
         return cmd_paket(rest)
     if cmd == "saatlik":
         return run("scheduler.py", *(rest or ["durum"]))
+    if cmd == "gizlilik":
+        return run("privacy.py", *(rest or ["--repo", "."]))
     if cmd == "fabric":
         fd = munin_home() / "packs" / "fabric" / "fabric_doctor.py"
         if not fd.is_file():

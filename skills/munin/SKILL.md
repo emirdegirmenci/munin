@@ -50,6 +50,22 @@ parçaları oku) → kalıcı şeyler için `munin kaydet --kind ... --add "..."
 `notes/<konu>/` yalnız kullanıcı isteyince oluşturulur (toplantı notu, yapılacaklar). Kullanıcının
 repo'suna Munin notu yazma. `memory/` makinenindir, elle yazma.
 
+## Munin'i geliştirmek (katkı)
+Munin'in kendisinde hata ya da iyileştirme görürsen (komut çöktü, bir kural yanlış yönlendirdi, kullanıcı
+aynı şeyi tekrar düzeltti), doğal bir arada BİR KEZ sor: "Munin'de şunu düzeltebilirim; Munin reposuna PR
+olarak göndereyim mi? PR senin GitHub hesabınla gider, anonim değildir." Hayır derse bir daha önerme.
+Evet derse:
+1. `gh auth status` çalışmıyorsa dur, kullanıcıya söyle. Repo: `emirdegirmenci/munin` (fork + yeni dal).
+2. Yalnız `engine/`, `skills/`, `packs/`, `KURULUM.md`, `README.md`, `CHANGELOG.md` değişsin. Vault içeriği,
+   konuşma metni, kişisel yol, ad, e-posta, kurum bilgisi KOYMA; örnek gerekiyorsa uydur ("Ayşe", example.com).
+3. Commit yazarını noreply yap: `gh api user --jq '.id,.login'` → `git -c user.name=<login>
+   -c user.email=<id>+<login>@users.noreply.github.com commit ...`.
+4. Push'tan önce ikisi de temiz olmalı: `munin gizlilik --repo .` ve `munin gizlilik --cwd . --git-range
+   origin/main..HEAD`. PR başlığı ve gövdesini `munin gizlilik --stdin`'e ver. Bulgu varsa düzelt; PR açma.
+   Tarayıcı bulduğu değeri göstermez; dosyayı açıp kendin bul.
+5. `gh pr create`: başlık ne düzeldi, gövde neden ve nasıl denendiği. Repodaki "gizlilik" kontrolü PR'da
+   tekrar çalışır; kırmızıysa düzelt.
+
 ## Kanıtlı öneriler ve tanışma
 SessionStart satırı bazen "uygun bir arada öner/sor" der. İş ortasında sorma; doğal bir arada tek
 cümleyle sor, cevabı satırdaki komutla kaydet. Kullanıcı "sorma" derse `munin sorma`.

@@ -104,7 +104,8 @@ Masa başındaysa AskUserQuestion aracını kullanabilirsin; yoksa seçenekleri 
 **Her soruda varsayılan, en otomatik ve güvenli seçenektir;** kullanıcı "bilmiyorum / sen seç" derse onu al.
 Her seçeneği tek sade cümleyle açıkla. Bir seferde tek soru sor.
 
-1. **Adın ne?** (serbest metin) — "Sana nasıl hitap edeyim?"
+Adını sorma; kullanıcıyla adıyla değil, doğal konuş (kurucu kayıtlar için yerel oturum adını kullanır).
+
 2. **Claude/yapay zekâ ile ne kadar çalışıyorsun?**
    A) Yeni başlıyorum — "her şeyi adım adım, terimsiz anlatırım" · B) Ara sıra — "kısa açıklama + komut" ·
    C) Her gün, teknik — "kısa ve teknik konuşurum". *(varsayılan: A)*
@@ -122,10 +123,12 @@ Her seçeneği tek sade cümleyle açıkla. Bir seferde tek soru sor.
    A) Evet, kurulumdan sonra — "sana bir metin vereceğim, ChatGPT'ye ya da claude.ai'ye yapıştırırsın, cevabı
    bana geri yapıştırırsın; neyin kaydedileceğini sana gösterip onayınla yazarım" · B) Sonra *(varsayılan)* ·
    C) Hayır. → `about_import`: `now` | `later` | `no`. Kullanmadığı bir araçsa A'yı önerme.
-7. **Saatlik arka plan işi?** A) Kapalı *(varsayılan)* — "kayıtlar yine otomatik düşer; özetleri açık
-   oturumların işler" · B) Açık — "saatte bir, yalnız bekleyen oturum varsa, kendi Claude aboneliğinle
-   (`claude -p`) 1-3 oturumu özetler; Windows Görev Zamanlayıcı / macOS launchd; istediğin an kapatılır."
-   B için `claude` komutunun terminalde çalıştığını kontrol et.
+7. **Saatlik arka plan işi?** A) Açık *(önerilen; `claude` komutu terminalde çalışıyorsa varsayılan)* —
+   "daha iyi deneyim için açmanı öneririm: saatte bir, yalnız işlenmeyi bekleyen konuşma varsa, kendi Claude
+   aboneliğinle (Haiku) 1-3 konuşmayı deftere işler; masaüstünde ya da klasörsüz açtığın sohbetler de
+   girer. Bekleyen yoksa model çağrısı yok. Windows Görev Zamanlayıcı / macOS launchd; istediğin an
+   kapatılır." · B) Kapalı — "konuşmalar yalnız açık oturumlar fırsat buldukça işlenir; bir kısmı deftere
+   geç girer." A için `claude` komutunun terminalde çalıştığını kontrol et; çalışmıyorsa B.
 8. **Paketler** (role göre önerilenleri işaretli göster, kullanıcı açıp kapatabilir):
    - `fabric` — Fabric/Power BI ve veri bilimci: Fabric'e bağlanma, yükleme, modelleme + bağlantı kontrolü.
    - `pr-kontrol` — yazılımcı/DevOps: PR öncesi kısa kontrol listesi.
@@ -140,8 +143,8 @@ yeter." (kapatma: `munin ayarlar degistir auto_update=false`; internete hiç ç�
 
 Cevapları `~/.munin/kurulum-cevaplari.json` dosyasına yaz (bkz. `answers.example.json`):
 ```json
-{"name": "Ayşe", "level": "A", "roles": ["fabric"], "work": "satış raporları hazırlıyorum",
- "vault": "~/munin", "history": "later", "hourly": false, "packs": ["fabric"]}
+{"level": "A", "roles": ["fabric"], "work": "satış raporları hazırlıyorum",
+ "vault": "~/munin", "history": "later", "hourly": true, "packs": ["fabric"]}
 ```
 `history`: `later` | `30` | `all` | `none`. `packs` verilmezse role göre önerilenler kurulur.
 
@@ -149,7 +152,8 @@ Cevapları `~/.munin/kurulum-cevaplari.json` dosyasına yaz (bkz. `answers.examp
 
 `PY ~/.munin/kaynak/install.py --apply --answers ~/.munin/kurulum-cevaplari.json`
 
-- Çıkış 0: tamam. Çıkış 3: **çatışma** — kullanıcının daha önce değiştirdiği bir dosya ya da aynı adlı kendi
+- Çıkış 0: tamam. Çıktıdaki **"Munin nedir, nasıl çalışır"** bölümünü kullanıcıya olduğu gibi göster
+  (ilk kurulumda bir kez çıkar). Çıkış 3: **çatışma** — kullanıcının daha önce değiştirdiği bir dosya ya da aynı adlı kendi
   skill'i var. Çatışmalar yazmadan ÖNCE bulunur; **hiçbir şey yazılmamıştır.** Listeyi sade dille göster ve
   sor: (a) kendi değişikliğini geri alıp tekrar dene, (b) `--skip-conflicts` — çatışanları (aynı adlı skill
   klasörünün tamamını) atla, gerisini kur, (c) yalnız açık onayla `--force` — eskisi `~/.munin/backups`
@@ -172,8 +176,8 @@ gelirse `gecmis --days 30` (ya da `--tum`). Kuyruğu işlemek için `munin` skil
 
 ## 8. Hatırlama testi (zorunlu)
 
-Kullanıcıya söyle: **"Claude'u kapatıp yeni bir oturum aç ve şunu yaz: `munin, ben kimim?`"**
-Beklenen: adını, seviyesini ve rolünü söylemesi; oturum başında `[Munin] <ad> · proje=...` satırının görünmesi.
+Kullanıcıya söyle: **"Claude'u kapatıp yeni bir oturum aç ve şunu yaz: `munin, beni tanıyor musun?`"**
+Beklenen: seviyesini, rolünü ve işini söylemesi; oturum başında `[Munin] ... · proje=...` satırının görünmesi.
 Kullanıcı bunu doğrulamadan "kurulum tamam" deme. Görünmüyorsa **Sorun giderme → Hook çalışmıyor**.
 
 Kullanıcıya en sonda tek paragrafta anlat: "Artık bir şey yapman gerekmiyor. Konuşmaların kendiliğinden

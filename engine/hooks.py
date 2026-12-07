@@ -81,6 +81,55 @@ def _days_since(day) -> int:
         return 10 ** 6
 
 
+ASK_EVERY_DAYS = 7      # isteğe bağlı soruların ortak sıklığı (1.1.0: kullanıcı dırdır hissetmesin)
+HOURLY_OFFER_MIN_PENDING = 3
+
+
+def _hourly_offer(vault: Path, cfg: dict, pending: int) -> str:
+    """Saatlik iş kapalı ve kayıt açığı gözleniyorsa BİR KEZ (cevapsızlık da tekrarı kapatır)."""
+    from common import state_get, state_set
+    if cfg.get("hourly") or pending <= HOURLY_OFFER_MIN_PENDING or state_get(vault, "hourly_offer"):
+        return ""
+    state_set(vault, "hourly_offer", datetime.date.today().isoformat())
+    return (f" Uygun bir arada bir kez söyle: '{pending} konuşman henüz Munin'e işlenmedi. Saatlik işi açarsan "
+            "bunları Claude aboneliğinle (Haiku) saatte bir kendisi işler; bekleyen oturum yoksa model çağrısı "
+            "yok. Daha iyi deneyim için açmanız önerilir.' (evet: munin saatlik ac; hayır: bir daha sorma).")
+
+
+def _optional_ask(vault: Path, project: str, pending: int) -> str:
+    """İsteğe bağlı sorulardan EN FAZLA biri, ASK_EVERY_DAYS günde bir (tek sayaç).
+    Sıra: saatlik iş (kayıt açığı) > kanıtlı öneri / tanışma sorusu > paket > geçmiş > hakkımda."""
+    from common import load_config, state_get, state_set
+    if _days_since(state_get(vault, "ask_last")) < ASK_EVERY_DAYS:
+        return ""
+    cfg = load_config()
+    today = datetime.date.today().isoformat()
+    extra = _hourly_offer(vault, cfg, pending)
+    if not extra:
+        try:
+            import munin_profile
+            extra = munin_profile.session_hint(vault)
+        except Exception:
+            extra = ""
+    sug = cfg.get("pending_suggestion")
+    if not extra and sug and state_get(vault, "suggest_shown") != today:
+        state_set(vault, "suggest_shown", today)
+        extra = (f" Öneri: '{sug}' paketi işine yarayabilir; uygun anda bir kez sor "
+                 f"(evet: munin paket oner {sug}; hayır: munin paket reddet {sug}).")
+    imported = set(cfg.get("history_projects") or [])
+    if not extra and cfg.get("history") == "later" and project not in imported \
+            and state_get(vault, "history_hint") != today:
+        state_set(vault, "history_hint", today)
+        extra = " Bu projenin geçmiş sohbetleri taranmadı; uygun anda 'geçmişi içe aktarayım mı?' diye sor."
+    if not extra and cfg.get("about_import") in ("later", "now") and _days_since(state_get(vault, "about_hint")) >= 7:
+        state_set(vault, "about_hint", today)
+        extra = (" Uygun anda bir kez sor: 'ChatGPT ya da claude.ai'nin senin hakkında bildiklerini Munin'e "
+                 "aktaralım mı?' (evet: hakkimda-aktar skill'i; istemezse: munin hakkimda hayir).")
+    if extra:
+        state_set(vault, "ask_last", today)
+    return extra
+
+
 def session_start(d: dict) -> str:
     from common import load_config, project_for_path, state_get, state_set, user_name, vault_default
     import munin_queue
@@ -106,34 +155,14 @@ def session_start(d: dict) -> str:
     line = f"[Munin] {user_name()} · proje={project} · " + ", ".join(parts) + "."
     if scope:
         line += " Geçmişe dönük soruda önce munin ara <terim>."
-    cfg = load_config()
-    today = datetime.date.today().isoformat()
-    # En fazla BIR ek oge (gunde bir kez): kanitli oneri / tanisma sorusu > paket onerisi > gecmis.
     extra = ""
-    try:                      # surum bildirimi (guncellendi / guncellenemedi / yeni surum) once gelir
+    try:                      # surum bildirimi (guncellendi / guncellenemedi / yeni surum) sayac disi
         import updater
         extra = updater.session_hint(vault)
     except Exception:
         extra = ""
-    try:
-        import munin_profile
-        extra = extra or munin_profile.session_hint(vault)
-    except Exception:
-        pass
-    sug = cfg.get("pending_suggestion")
-    if not extra and sug and state_get(vault, "suggest_shown") != today:
-        state_set(vault, "suggest_shown", today)
-        extra = (f" Öneri: '{sug}' paketi işine yarayabilir; uygun anda bir kez sor "
-                 f"(evet: munin paket oner {sug}; hayır: munin paket reddet {sug}).")
-    imported = set(cfg.get("history_projects") or [])
-    if not extra and cfg.get("history") == "later" and project not in imported \
-            and state_get(vault, "history_hint") != today:
-        state_set(vault, "history_hint", today)
-        extra = " Bu projenin geçmiş sohbetleri taranmadı; uygun anda 'geçmişi içe aktarayım mı?' diye sor."
-    if not extra and cfg.get("about_import") in ("later", "now") and _days_since(state_get(vault, "about_hint")) >= 7:
-        state_set(vault, "about_hint", today)       # haftada en fazla bir kez
-        extra = (" Uygun anda bir kez sor: 'ChatGPT ya da claude.ai'nin senin hakkında bildiklerini Munin'e "
-                 "aktaralım mı?' (evet: hakkimda-aktar skill'i; istemezse: munin hakkimda hayir).")
+    if not extra:
+        extra = _optional_ask(vault, project, pending)
     line += extra + " Ayrıntı: munin ara ders|karar <konu>."
     try:
         import maintain

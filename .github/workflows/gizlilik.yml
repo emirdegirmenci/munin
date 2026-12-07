@@ -1,0 +1,33 @@
+# Repoya kisisel veri girmesin: her PR'da ve main'e her push'ta calisir.
+# Tarayici (engine/privacy.py) yalniz standart kutuphane kullanir; bulunan degeri gunluge basmaz.
+name: gizlilik
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Izlenen dosyalar
+        run: python engine/privacy.py --repo .
+      - name: PR commit'leri (yazar e-postasi, mesaj, eklenen satirlar)
+        if: github.event_name == 'pull_request'
+        run: python engine/privacy.py --cwd . --git-range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+      - name: PR basligi ve govdesi
+        if: github.event_name == 'pull_request'
+        env:
+          BASLIK: ${{ github.event.pull_request.title }}
+          GOVDE: ${{ github.event.pull_request.body }}
+        run: printf '%s\n%s\n' "$BASLIK" "$GOVDE" | python engine/privacy.py --stdin

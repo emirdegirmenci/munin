@@ -171,7 +171,7 @@ def process_queue(vault: Path, max_sessions: int = MAX_SESSIONS) -> dict:
         parts = q.digest(events, v.get("offset", 0))
         text = "".join(parts)[-MAX_CHARS:]
         if not text.strip():
-            q.mark(vault, sid, "skip", reason="bos")
+            q.mark(vault, sid, "skip", reason="bos", done_events=len(events))
             continue
         out = run_model(vault, EXTRACT.format(user=user_name(), n=MAX_RECORDS), text,
                         model="haiku", timeout=300)
@@ -181,7 +181,7 @@ def process_queue(vault: Path, max_sessions: int = MAX_SESSIONS) -> dict:
             data = q.qload(vault)
             tries = int(data.get(sid, {}).get("tries", 0)) + 1
             if tries >= MAX_TRIES:
-                q.mark(vault, sid, "skip", reason="model cevap vermedi")
+                q.mark(vault, sid, "skip", reason="model cevap vermedi", done_events=len(events))
             else:
                 data[sid]["tries"] = tries
                 q.qsave(vault, data)
@@ -196,7 +196,7 @@ def process_queue(vault: Path, max_sessions: int = MAX_SESSIONS) -> dict:
                      ts=f"{day}T12:00:00", conf="med")
             clean.append(r)
         written = append_records(vault, clean) if clean else []
-        q.mark(vault, sid, "done", records=len(written))
+        q.mark(vault, sid, "done", records=len(written), done_events=len(events))
         stats["oturum"] += 1
         stats["kayit"] += len(written)
     return stats
@@ -223,6 +223,10 @@ def cmd_run() -> int:
         elif cfg.get("hourly"):
             os.environ["MUNIN_ALLOW_LLM"] = "1"
             import munin_queue as q
+            data = q.qload(vault)                   # 1.1.0: kapanmayan oturumlar (model yok)
+            q.ingest_inbox(vault, data)
+            res["bosta"] = q.sweep_idle(vault, data)
+            q.qsave(vault, data)
             _m, pending = q.pending_count(vault)
             if pending:
                 res["kuyruk"] = process_queue(vault)
@@ -236,8 +240,32 @@ def cmd_run() -> int:
     return 0
 
 
+def cmd_ac(on: bool) -> int:
+    """Tek komut (1.1.0): ayari yaz + zamanlayiciyi kur/kaldir + durumu dogrula."""
+    from munin_profile import save_config
+    cfg = load_config()
+    cfg["hourly"] = on
+    save_config(cfg)
+    if os.environ.get("MUNIN_NO_SCHEDULER"):
+        rc, st = 0, "zamanlayıcı atlandı (test)"
+    else:
+        rc = cmd_kur() if on else cmd_kaldir()
+        st = status()
+    if on:
+        ok = rc == 0 and (st.startswith("kurulu") or "atlandı" in st)
+        print("saatlik iş açık: bekleyen konuşmalar saatte bir işlenir; bekleyen yoksa model çağrısı yok "
+              f"({st})." if ok else f"saatlik iş açılamadı: zamanlayıcı {st}. 'munin doktor' ile bak.")
+        return 0 if ok else 1
+    print(f"saatlik iş kapalı ({st}).")
+    return 0
+
+
 def main() -> int:
     cmd = sys.argv[1] if len(sys.argv) > 1 else "durum"
+    if cmd in ("ac", "aç"):
+        return cmd_ac(True)
+    if cmd == "kapat":
+        return cmd_ac(False)
     if cmd in ("kur", "install"):
         return cmd_kur()
     if cmd in ("kaldir", "kaldır", "uninstall"):

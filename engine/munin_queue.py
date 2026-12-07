@@ -262,6 +262,40 @@ def enqueue(vault: Path, q: dict, sid: str, path: Path, src: str, allow_old: boo
     return "eklendi"
 
 
+IDLE_MIN = 60            # tasks.FILL_MIN_AGE_MIN ile ayni: bu kadar sessiz oturum "bitmis" sayilir
+IDLE_MAX_DAYS = 3
+
+
+def sweep_idle(vault: Path, q: dict, now: float = None, idle_min: int = IDLE_MIN,
+               max_days: int = IDLE_MAX_DAYS) -> dict:
+    """SessionEnd hic gelmeyen (masaustu uygulamasinda acik kalan) oturumlari kuyruga al.
+    Once dosya zamani suzulur; yalniz aday dosya ayristirilir. Kurulum oncesi kurali enqueue'da."""
+    now = now or time.time()
+    lo, hi = now - max_days * 86400, now - idle_min * 60
+    st = {"aday": 0, "eklendi": 0}
+    for p in PROJECTS_DIR.glob("*/*.jsonl"):
+        try:
+            mt = p.stat().st_mtime
+        except OSError:
+            continue
+        if not (lo <= mt <= hi):
+            continue
+        cur = q.get(p.stem) or {}
+        if cur.get("status") == "pending":
+            continue
+        if cur.get("status") in ("done", "skip"):
+            try:
+                done_at = datetime.datetime.fromisoformat(cur.get("done_at", "")).timestamp()
+            except ValueError:
+                done_at = 0.0
+            if mt <= done_at:          # islendikten sonra yazilmamis: ayristirmaya gerek yok
+                continue
+        st["aday"] += 1
+        if enqueue(vault, q, p.stem, p, "bosta") == "eklendi":
+            st["eklendi"] += 1
+    return st
+
+
 # --- komutlar ------------------------------------------------------------------------------
 def pending(q: dict, project: str = ""):
     rows = [(k, v) for k, v in q.items() if v.get("status") == "pending"
@@ -311,14 +345,18 @@ def cmd_show(vault, a):
     return 0
 
 
-def mark(vault, sid, status, **extra):
+def mark(vault, sid, status, done_events=None, **extra):
+    """done_events: islenen kopyadaki olay sayisi (1.1.0). Verilmezse dosya simdi sayilir; isleme
+    sirasinda gelen mesajlar bu yuzden 'islendi' sayilabiliyordu (acik oturumda kayip)."""
     q = qload(vault)
     v = q.get(sid)
     if not v:
         print("kuyrukta yok")
         return 1
-    _meta, events = parse(Path(v["transcript"]))
-    v.update(status=status, done_events=len(events),
+    if done_events is None:
+        _meta, events = parse(Path(v["transcript"]))
+        done_events = len(events)
+    v.update(status=status, done_events=done_events,
              done_at=datetime.datetime.now().isoformat(timespec="seconds"), **extra)
     qsave(vault, q)
     log(vault, "queue", f"{sid} -> {status} {extra}")

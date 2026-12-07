@@ -6,7 +6,18 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 
 ## [1.1.0] - 2026-12-07
 
+### Eklenenler
+- Masaüstünde ya da klasörsüz açıp günlerce kapatmadığın sohbetler de artık deftere girer: saatlik iş, bir
+  saattir sessiz duran son 3 günün konuşmalarını kuyruğa alır.
+- Saatlik iş kapalıysa ve işlenmeyi bekleyen konuşman varsa Munin bunu bir kez söyler; açmak tek komut:
+  `munin saatlik ac` (ayarı yazar, zamanlayıcıyı kurar, çalıştığını doğrular). Bekleyen yoksa model çağrısı yok.
+- Repoya kişisel veri girmesin diye tarayıcı: `munin gizlilik`. Her PR'da GitHub'da da çalışır; bulduğu değeri
+  ekrana basmaz. Munin'de hata bulan Claude, sana sorup onayınla PR açabilir (önce bu taramadan geçer).
+- İlk kurulumda kısa bir "Munin nedir, nasıl çalışır" açıklaması.
+
 ### Değiştirilenler
+- Kurulumda adın sorulmaz; Munin seninle adınla değil, doğal konuşur.
+- İsteğe bağlı sorular (öneri, tanışma, saatlik iş) en fazla haftada bir gelir; sürüm bildirimi bunun dışında.
 - `munin ara` aynı konuda çok kayıt varken yeni kayıtları biraz öne alır (alaka skoruna en çok %30,
   yarı ömrü 30 gün; "hangi aşamada kalmıştı", "geçenlerde" gibi sorular). Çok daha alakalı eski kayıt
   yine üstte kalır. Gösterilen skor ve "sonuç yok" eşiği değişmedi; `munin unut` adayları eskisi gibi

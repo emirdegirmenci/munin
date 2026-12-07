@@ -394,7 +394,11 @@ def run_model(vault: Path, instruction: str, content: str,
         return None
     if r.returncode == 0 and r.stdout.strip():
         return r.stdout.strip()
-    log(vault, "claude", f"rc={r.returncode} {(r.stderr or '').strip()[:200]}")
+    # Neden kaybolmasin (1.1.0): `claude -p` hatayi ("Not logged in" vb.) STDOUT'a yazar. Iki akisin
+    # sonu redaksiyondan gecirilip yazilir; bos cevap da ayirt edilir.
+    why = " | ".join(x for x in ((r.stderr or "").strip()[-200:], (r.stdout or "").strip()[-200:]) if x)
+    why = redact(why)[0] if why else ("bos cevap" if r.returncode == 0 else "cikti yok")
+    log(vault, "claude", f"rc={r.returncode} {why}")
     return None
 
 
