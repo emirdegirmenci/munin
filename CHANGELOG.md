@@ -9,6 +9,7 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 ### Özet
 - Arka plan kâtibi konuşmanın son mesajına cevap vermeye kalkmıyor, yalnız kayıt çıkarıyor
 - Bu yüzden boş kalan saatlik işlemeler ve görev doldurmaları artık kayıt üretiyor
+- Düzeltme tek model çağrı noktasında, Munin'in bütün arka plan çağrıları korunur
 
 ### Düzeltilenler
 - Döküm kullanıcının bir mesajıyla bitince model talimatı bırakıp o konuşmayı sürdürüyordu
