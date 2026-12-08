@@ -4,6 +4,19 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [1.1.3] - 2026-12-08
+
+### Özet
+- Arka plan kâtibi konuşmanın son mesajına cevap vermeye kalkmıyor, yalnız kayıt çıkarıyor
+- Bu yüzden boş kalan saatlik işlemeler ve görev doldurmaları artık kayıt üretiyor
+
+### Düzeltilenler
+- Döküm kullanıcının bir mesajıyla bitince model talimatı bırakıp o konuşmayı sürdürüyordu
+  ("Tamam, bir şey yapmıyorum…"); cevap JSON olmadığı için oturum kayıtsız kalıyor, denemeler
+  tükenince atlanıyordu. Model girdisi artık açıkça sınırlanır ve sonuna "konuşmayı sürdürme,
+  yalnız istenen biçimde cevap ver" hatırlatması eklenir. Düzeltme tek model çağrı noktasında
+  (`run_model`), saatlik kuyruk ve görev doldurma ikisi de korunur.
+
 ## [1.1.2] - 2026-12-07
 
 ### Özet
