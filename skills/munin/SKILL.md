@@ -31,14 +31,18 @@ Kalıcı karar: `munin kaydet --kind karar --add "tek cümle, kanıtlı (PR/sür
 Bug/iş/açık uç: `--kind bug|gorev|acik` (+ `--prio p0..p3`, söylenmediyse p2).
 
 ## Panoya anında kayıt (sohbet sırasında, sormadan)
-Şunlar olduğu AN, iş sonunu beklemeden ve kullanıcıya sormadan, her biri AYRI kayıt olarak panoya yaz:
-- **Karar** verildiğinde (kullanıcı bir yolu seçti, bir şeyi reddetti, bir kural koydu) → `--kind karar`.
-- **Hata bulunduğunda** (test kırıldı, yanlış sayı, çöken komut, güvenlik açığı) → `--kind bug`
-  (+ `--prio`: veri kaybı/güvenlik p0, kullanıcıyı engelleyen p1, diğer p2).
-- **Açık iş** ortaya çıktığında (yapılmadan kalan, sonraya bırakılan, onay bekleyen) → `--kind acik`.
+Sohbet sırasında kalıcı değeri olan her şeyi, olduğu AN, iş sonunu beklemeden ve sormadan, her biri AYRI
+kayıt olarak panoya yaz. Liste örnektir, sınır değildir; ilgili gördüğün notu al:
+- **Karar** (kullanıcı bir yolu seçti, bir şeyi reddetti, kural koydu) → `--kind karar`.
+- **Hata** (test kırıldı, yanlış sayı, çöken komut, güvenlik açığı) → `--kind bug` (+ `--prio`: veri
+  kaybı/güvenlik p0, kullanıcıyı engelleyen p1, diğer p2).
+- **Açık iş** (yapılmadan kalan, sonraya bırakılan, onay bekleyen) → `--kind acik`; yapılacak iş → `gorev`.
+- **Olgu** (ölçülen sayı, sürüm, ortam/erişim bilgisi, bir aracın gerçekte nasıl çalıştığı) → `--kind olgu`.
+- **Tercih** (kullanıcının çalışma ya da üslup tercihi) → `--kind tercih`; seviyesi/rolü → `profil`.
+- **Ders** (düzeltme gerektiren hata, işe yarayan çözüm) → `munin ders "..." "kural"`.
 Kurallar: tek cümle, kanıtlı (dosya, PR, sürüm, sayı); bir kayda tek şey; aynı şeyi iki kez yazma (önce
 `munin ara`). Hata düzelince ya da açık iş bitince aynı oturumda kapat: `munin durum <ID> done` (vazgeçildiyse
-`wontfix`). Kayıt komutunun çıktısındaki ID'yi akılda tut. Sohbet metni, kişisel veri ya da sır yazma.
+`wontfix`). Sohbet metni, kişisel veri ya da sır yazma. Gelip geçici ayrıntı (ara çıktı, deneme) yazma.
 İş sonundaki `gorev-kaydet` bunların yerine geçmez; ikisi birlikte yapılır.
 
 ## İş kaydı

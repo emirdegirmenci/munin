@@ -9,6 +9,8 @@ Yönetici panoları için denenmiş görsel dil: ilk bakışta anlaşılır, sad
 değil. **Kütüphane değişebilir, renkler hep KU'dan gelir.**
 
 ## Karar akışı (her pano / grafik işinde)
+0. **Hedef masaüstü web** (aksi söylenmedikçe): düzeni 1280–1920 px için kur. Mobil öncelikli tasarım,
+   Konsta iOS ya da dokunmatik bileşen yalnız kullanıcı mobil/tablet isterse.
 1. **Varsayılan: KU kütüphanesi** (`kutuphane/`): bağımlılıksız, kurumsal kimlikle birebir. İstek bunu
    karşılıyorsa başka kütüphane ekleme.
 2. **Çeşitlilik gerekiyorsa** (KU'da olmayan grafik türü, büyük veri, diyagram, ikon, mobil, hazır UI
@@ -37,7 +39,7 @@ değil. **Kütüphane değişebilir, renkler hep KU'dan gelir.**
 - Türkçe metin düzgün ("9 Aralık 2026", "1.159", "%29,3"). AI süsü yok: degrade, emoji, parlama,
   gereksiz 3B, "✨ içgörüler" başlığı kullanma.
 - Apple tarzı istenirse: bol boşluk, 12–16 px köşe, sistem yazı tipi zinciri, gri tonlar + KU kırmızısı
-  vurgu (katalogda "Apple sade", "Apple koyu / cam", "Konsta iOS").
+  vurgu (katalogda "Apple sade", "Apple koyu / cam"; "Konsta iOS" yalnız mobil istenirse).
 
 ## Lisans (üniversitede kullanım; sorun çıkmasın)
 - Yalnız MIT, Apache-2.0, ISC, BSD ve yazı tiplerinde OFL lisanslı paketler. Katalogdakilerin hepsi
