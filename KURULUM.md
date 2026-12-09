@@ -135,6 +135,9 @@ Adını sorma; kullanıcıyla adıyla değil, doğal konuş (kurucu kayıtlar i�
    - `guvenli-komut` — DevOps: `kubectl delete`, `terraform apply`, `DROP`, force push, main'e push gibi
      komutlardan önce onay sorar (model kullanmaz).
    - `yonetici` — yönetici: haftalık iş raporu, istenince toplantı notu.
+   - `rayfin` — isteğe bağlı, hiçbir role varsayılan değil: yalnız "Rayfin ile uygulama/pano yapacağım"
+     diyene işaretli göster. Rayfin rehberi + KU tasarım dili ve 23 kütüphanelik KU renkli katalog +
+     yaptığını ekiple paylaşma (katkı) skill'leri.
    - `llm-butce` — yalnız kullanıcı "LLM uygulaması geliştiriyorum" derse öner (tarif, kod yok).
 
 Sorulardan sonra tek sade cümleyle bilgi ver (soru değil): "Munin her gün bir kez yeni sürüm var mı diye

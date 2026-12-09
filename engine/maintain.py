@@ -45,6 +45,7 @@ LESSON_DUP = 0.8          # kelime benzerligi (Jaccard) >= bu: ayni ders
 LESSON_CONFLICT = 0.45    # bu kadar benzer + biri olumsuz digeri degil: celiski adayi
 NEG = re.compile(r"\b(degil|yapma|etme|kullanma|asla|hicbir|yasak|never|not|dont|don't|avoid|no)\b")
 PACK_HINTS = {
+    "rayfin": re.compile(r"\b(rayfin|fabric apps?|app ?backend|fabric data app)\b", re.I),
     "fabric": re.compile(r"\b(fabric|power ?bi|dax|lakehouse|onelake|warehouse|semantic model)\b", re.I),
     "pr-kontrol": re.compile(r"\b(pull request|gh pr|code review|pr ac|pr'?i)\b", re.I),
     "guvenli-komut": re.compile(r"\b(kubectl|helm|terraform|prod(uction)? (db|ortam))\b", re.I),
@@ -291,7 +292,7 @@ def suggest_pack(vault: Path, cfg: dict = None, texts=None) -> str:
                 mdb.close_all()
         except Exception:
             texts = []
-    blob = "\n".join(t[:2000] for t in texts)
+    blob = _fold("\n".join(t[:2000] for t in texts))
     for pack, rx in PACK_HINTS.items():
         if pack in have:
             continue
