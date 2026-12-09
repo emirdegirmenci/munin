@@ -4,6 +4,19 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [1.2.1] - 2026-12-09
+
+### Özet
+- Claude sohbette yalnız karar, hata ve açık işi değil, ilgili her kalıcı notu panoya ayrı ayrı yazar
+- Ölçülen sayılar, ortam bilgisi, tercihler ve dersler de olduğu an kaydedilir
+- Rayfin panoları aksi söylenmedikçe masaüstü web için yapılır; mobile boşuna emek harcanmaz
+
+### Değişenler
+- Çekirdek skill'deki "Panoya anında kayıt" listesi örnek olarak yazıldı; olgu, tercih, profil, görev ve
+  ders türleri de eklendi; geçici ayrıntıların yazılmaması kuralı eklendi.
+- `rayfin-uygulama` ve `ku-tasarim-dili`: hedef varsayılan olarak masaüstü web (1280–1920 px); mobil, tablet
+  ve iOS görünümü yalnız istenirse.
+
 ## [1.2.0] - 2026-12-09
 
 ### Özet

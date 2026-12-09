@@ -12,6 +12,8 @@ Bu skill gerçek bir yönetim panosu projesinde öğrenilenlerden çıkarıldı.
 
 ## 0. İlk adım: kullanıcıyı doğru yere yönlendir
 1. Ne istiyor? Pano / iç araç / form / LLM asistanı. Veri nerede, kim görecek, kim düzenleyecek?
+   **Hedef aksi söylenmedikçe masaüstü web tarayıcısıdır** (1280–1920 px). Mobil / tablet düzeni, dokunmatik
+   etkileşim ya da iOS görünümü için ayrıca uğraşma; kullanıcı isterse ekle. Dar pencerede bozulmaması yeter.
 2. Ön koşullar: Fabric kapasitesi olan bir workspace, o workspace'te en az **Contributor**, Node 20+,
    `az login` oturumu. Kapasite yoksa yayın yapılamaz; bunu en başta söyle.
 3. Proje kökü: kullanıcının Rayfin projeleri tek bir ana klasörde (OneDrive DIŞINDA; `node_modules`
