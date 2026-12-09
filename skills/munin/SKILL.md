@@ -30,6 +30,17 @@ Kullanıcı seni düzeltirse ya da bir düzeltme önce başarısız sonra başar
 Kalıcı karar: `munin kaydet --kind karar --add "tek cümle, kanıtlı (PR/sürüm/dosya)"`.
 Bug/iş/açık uç: `--kind bug|gorev|acik` (+ `--prio p0..p3`, söylenmediyse p2).
 
+## Panoya anında kayıt (sohbet sırasında, sormadan)
+Şunlar olduğu AN, iş sonunu beklemeden ve kullanıcıya sormadan, her biri AYRI kayıt olarak panoya yaz:
+- **Karar** verildiğinde (kullanıcı bir yolu seçti, bir şeyi reddetti, bir kural koydu) → `--kind karar`.
+- **Hata bulunduğunda** (test kırıldı, yanlış sayı, çöken komut, güvenlik açığı) → `--kind bug`
+  (+ `--prio`: veri kaybı/güvenlik p0, kullanıcıyı engelleyen p1, diğer p2).
+- **Açık iş** ortaya çıktığında (yapılmadan kalan, sonraya bırakılan, onay bekleyen) → `--kind acik`.
+Kurallar: tek cümle, kanıtlı (dosya, PR, sürüm, sayı); bir kayda tek şey; aynı şeyi iki kez yazma (önce
+`munin ara`). Hata düzelince ya da açık iş bitince aynı oturumda kapat: `munin durum <ID> done` (vazgeçildiyse
+`wontfix`). Kayıt komutunun çıktısındaki ID'yi akılda tut. Sohbet metni, kişisel veri ya da sır yazma.
+İş sonundaki `gorev-kaydet` bunların yerine geçmez; ikisi birlikte yapılır.
+
 ## İş kaydı
 Anlamlı bir iş bitince: `munin gorev-kaydet --istek "ne istendi" --yapilan "ne yapıldı, sonuç"
 [--karar ...] [--acik ...]`. Soru-cevapsa kaydetme.
@@ -69,6 +80,12 @@ Kod değişikliği yerine yalnız sorun bildirmek (issue) istenirse aynı kurall
 senin GitHub hesabınla gider, anonim değildir" de, başlık ve gövdeyi `munin gizlilik --stdin`'den geçir;
 konuşma metni, dosya yolu, ad ya da kurum bilgisi koyma. Başlığı ve gövdeyi bir dosyaya yaz, O DOSYAYI tara,
 `gh issue create -R emirdegirmenci/munin --title "..." --body-file <taranan dosya>` ile gönder (etkileşimli giriş açma).
+
+## Konuya göre paket (hepsi isteğe bağlı)
+Kullanıcı bir konuda yardım isterken ilgili paket kurulu değilse, işi engellemeden bir kez öner
+(`munin paket oner <ad>` yalnız işaretler; kullanıcı evet derse kur: `{{REAPPLY}} --add-pack <ad>`;
+istemezse `munin paket reddet <ad>`): Rayfin / Fabric uygulaması, pano, KU tasarımı → `rayfin`
+(ekiple paylaşma skill'i `munin-katki` de bu pakette); Fabric / Power BI verisi → `fabric`; PR → `pr-kontrol`.
 
 ## Kanıtlı öneriler ve tanışma
 SessionStart satırı bazen "uygun bir arada öner/sor" der. İş ortasında sorma; doğal bir arada tek

@@ -1,0 +1,14 @@
+{
+  "name": "rayfin",
+  "title": "Rayfin (Fabric uygulaması) + KU tasarım",
+  "summary": "Rayfin ile Fabric'te pano / iç uygulama yapacaklar için: kurulum, yayın, yetki, maliyet, güvenli LLM asistanı; KU tasarım dili, 23 kütüphanelik KU renkli katalog ve tema; ekiple paylaşma (katkı). İsteğe bağlı; model kullanmaz.",
+  "roles": [],
+  "suggest_only": true,
+  "skills": [
+    "skills/rayfin-uygulama",
+    "skills/ku-tasarim-dili",
+    "skills/munin-katki"
+  ],
+  "hooks": [],
+  "rules": []
+}

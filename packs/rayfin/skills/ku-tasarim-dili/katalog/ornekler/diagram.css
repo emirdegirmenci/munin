@@ -1,0 +1,71 @@
+.dg {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: #fff;
+  color: #201f2b;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 32px;
+  box-sizing: border-box;
+}
+.dg header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 650;
+}
+.dg header p {
+  margin: 4px 0 14px;
+  color: #6b6a78;
+  font-size: 13.5px;
+}
+.dg-canvas {
+  flex: 1;
+  border: 1px solid #dcdce3;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  min-height: 0;
+}
+.dg-two {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 18px;
+  min-height: 0;
+}
+.dg-pane {
+  border: 1px solid #dcdce3;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.dg-pane h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.dg-svg {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+.dg-svg svg {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100%;
+}
+
+/* Excalidraw arayüz vurgusu: mor yerine KU kırmızısı */
+.excalidraw.theme--light {
+  --color-primary: #a6192e;
+  --color-primary-darker: #7e1022;
+  --color-primary-darkest: #5e0c19;
+  --color-primary-hover: #7e1022;
+  --color-primary-light: #f6e3e6;
+  --color-primary-light-darker: #ecc4ca;
+  --color-surface-primary-container: #f6e3e6;
+  --color-on-primary-container: #7e1022;
+}

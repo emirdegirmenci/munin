@@ -4,6 +4,25 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [1.2.0] - 2026-12-09
+
+### Özet
+- Yeni, isteğe bağlı `rayfin` paketi: Rayfin ile Fabric'te pano ve iç uygulama yapacaklar için rehber
+- KU tasarım dili: 23 kütüphanelik görsel katalog, her kütüphane için KU renk teması, hazır KU bileşenleri
+- Yaptığın skill ya da tasarımı tek onayla ekiple paylaşabilirsin; paketlemeyi ve PR'ı Claude yapar
+
+### Eklenenler
+- `packs/rayfin` (isteğe bağlı, hiçbir role varsayılan değil): `rayfin-uygulama` (kurulum, yayın, bilinen
+  tuzaklar, yetki, kapasite ölçümü, LLM asistanında bütçe/sınır/prompt injection korumaları ve testleri),
+  `ku-tasarim-dili` (karar akışı: varsayılan KU kütüphanesi, gerekirse katalogdan seçim, renkler her zaman
+  KU; lisans kuralları; `ku-tema/` uyarlayıcıları; `katalog/` görselleri ve örnek kodları), `munin-katki`
+  (yeniden kullanılabilir işi ayıklayıp gizlilik taramasından geçirerek PR olarak önerme).
+- Paket önerisi Rayfin konuşmalarını tanır (Türkçe karakterli yazımlar dahil) ve paketi bir kez önerir.
+
+### Değişenler
+- Claude kararları, bulunan hataları ve açık işleri sohbet sırasında, olduğu an ve ayrı ayrı panoya yazar;
+  hata düzelince ya da iş bitince aynı oturumda kapatır (önceden çoğu iş sonunda toplu yazılıyordu).
+
 ## [1.1.3] - 2026-12-08
 
 ### Özet
