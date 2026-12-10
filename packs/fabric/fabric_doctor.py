@@ -111,9 +111,12 @@ def run_checks(runner=default_runner, az=None, full=True) -> dict:
         res["version"] = "?"
     rc, out, err = runner(az + ["account", "show", "-o", "json"])
     if rc != 0:
-        res["next"] = ("Azure'a giriş yapılmamış. Şunu çalıştır: az login  (tarayıcı açılır, şirket "
-                       "hesabınla giriş yap). Tarayıcı açılmıyorsa: az login --use-device-code "
-                       "(ekrandaki kodu https://microsoft.com/devicelogin adresine gir).")
+        res["next"] = ("Azure'a giriş yapılmamış. Şunu çalıştır: az login --allow-no-subscriptions  "
+                       "(hesap seçme penceresi açılır, başka pencerelerin arkasında kalabilir: görev "
+                       "çubuğuna bak; şirket hesabını seç). Pencere hiç gelmezse önce "
+                       "az config set core.enable_broker_on_windows=false çalıştır, sonra aynı az login "
+                       "komutunu tekrar çalıştır (bu kez tarayıcı açılır). --use-device-code kullanma: "
+                       "KU'da cihaz kodu girişi engelli (\"You don't have access to this\" ekranı).")
         return res
     try:
         acct = json.loads(out or "{}")

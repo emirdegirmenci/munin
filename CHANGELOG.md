@@ -4,6 +4,19 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [1.2.2] - 2026-12-10
+
+### Özet
+- Fabric girişinde cihaz kodu (`--use-device-code`) artık önerilmiyor: KU'da bu giriş yöntemi engelli
+- Önerilen giriş `az login --allow-no-subscriptions`; pencere gelmezse tarayıcıdan giriş yolu gösterilir
+- "You don't have access to this" ekranı çıkarsa ne yapılacağı kurulum rehberinde anlatılıyor
+
+### Düzeltilenler
+- `munin fabric` (fabric_doctor): giriş yapılmamışsa etkileşimli giriş, görev çubuğu uyarısı ve
+  `core.enable_broker_on_windows=false` ile tarayıcı yedeği önerilir; device code'un neden çalışmadığı yazılır.
+- `KURULUM.md` sorun giderme: "You don't have access to this" ekranının anlamı ve ne zaman BT'ye gidileceği.
+- `connecting-to-fabric` (reference/auth.md): KU'da device code önerilmemesi notu.
+
 ## [1.2.1] - 2026-12-09
 
 ### Özet
