@@ -11,8 +11,13 @@
 - Kullanıcıdan bir şey gerekiyorsa (indirme, onay penceresi, giriş, BT'ye başvuru): **tek seferde tek kısa adım**
   ver; ekranda **ne göreceğini** ve **neye tıklayacağını** söyle; "tamam" deyince **kendin yeniden kontrol et**.
   Kullanıcı yapamıyorsa alternatifi sun ya da yapabileceğin kısmı sen yap.
-- Yönetici izni gerekebilecek her adımdan önce açıkça söyle: **"Bu adım yönetici onayı isteyebilir."**
-  Yönetici gerektirmeyen yol varsa önce onu öner.
+- Yönetici izni gerekebilecek her adımdan önce açıkça söyle: **"Bu adım srv (yönetici) hesabı ister."**
+  Yönetici gerektirmeyen yol varsa önce onu öner. Munin'in normal yolu (uv ya da python.org'un "yalnız kendim
+  için" kurulumu, Munin'in kendisi, `az login`) srv gerektirmez; srv gerekenler: "Install for all users",
+  winget/MSI ile makine geneline kurulum, Homebrew'un kendisini kurmak.
+- Hata alırsan ham hatayı kullanıcıya yansıtma: nedenini kendin bul, düzeltebiliyorsan düzelt, düzeltemiyorsan
+  tek cümleyle ne olduğunu ve önerdiğin çözümü söyle. Hata Munin'in kusuruysa kurulum bitince bir kez sor: "Bu
+  hatayı Munin'e bildirmek ister misin?" (evet derse aşağıdaki "Hata bildirmek" bölümü).
 - Kabuk bağımlılığı yok: komutları Python ile çalıştır. Şirket Windows'unda Git Bash araçları (`find`, `sort`,
   `timeout`, hatta `bash.exe`) **engellenebilir**; bu talimattaki hiçbir adım onlara dayanmaz.
 - Doğrulamadan "kuruldu / oldu" deme. En sonda yeni oturumda hatırlama testi yapılmadan başarı ilan etme.
@@ -31,6 +36,9 @@ Sırayla dene, ilk çalışanı al (her biri: `<komut> -c "import sys;print(sys.
 | macOS | `python3`, `/opt/homebrew/bin/python3`, `/usr/local/bin/python3`, `uv python find 3.12` |
 
 - Çıktıdaki **ilk satır** Python'un tam yoludur → bundan sonra `PY` budur. Hook'lar bu **mutlak yolla** yazılır.
+- `uv python find` komutunu **ev klasöründe** çalıştır: bir proje klasöründe çalışırsa o projenin `.venv`
+  Python'unu döndürür. Yol `.venv` ya da `venv` içeriyorsa kullanma. (Kurucu yine de sanal ortamı fark edip
+  asıl Python'la devam eder.)
 - Windows'ta `python` yazınca Microsoft Store açılıyorsa ya da yol `WindowsApps` içindeyse bu gerçek Python
   değildir; sayma.
 - Sürüm 3.10'dan küçükse (macOS'un yerleşik `python3`'ü genelde 3.9) yok say.
@@ -216,6 +224,11 @@ genelde izinlidir; uv ile inenler bazen engellenir — bu durumda B seçeneği).
 Denetimi" bildirimi çıktıysa kapatmaya **çalışma**; BT'ye "Python 3.12'nin çalışmasına izin verilmesi"
 talebini ilet (hazır cümleyi sen yaz). (3) Doktor bu durumu "python çalışıyor mu: izin reddedildi" diye gösterir.
 
+**Hook ya da `munin` komutu "Python bulunamadı / The system cannot find the file" diyor.** Munin'in kayıtlı
+Python'u silinmiş (ör. uv ile kurulan Python kaldırıldı ya da bağlandığı proje `.venv`'i silindi). Kayıtlar
+kaybolmadı. 1. adımla çalışan bir Python bul ve `PY ~/.munin/kaynak/install.py --apply --from-config`
+çalıştır; hook'lar yeni yolla yazılır. Sonra `munin doktor`.
+
 **Hook çalışmıyor (yeni oturumda [Munin] satırı yok).** (1) `munin doktor` çalıştır; "hook'lar" satırına bak.
 (2) Satır yoksa kurucuyu tekrar çalıştır (`--apply --answers ...`). (3) "izin reddedildi" ise yukarıdaki
 bölüm. (4) Claude'u tamamen kapatıp aç (masaüstü uygulamasında sistem tepsisinden de çık). Hook'lar kabuk
@@ -234,3 +247,11 @@ sor; kullanıcı düzeltemez.
 
 **settings.json bozuk.** Kurucu dokunmadan durur. `~/.munin/backups/<zaman>/settings.json` son sağlam kopyadır;
 kullanıcıya göstererek geri koy.
+
+## Hata bildirmek
+
+Kullanıcı "evet, bildir" derse: başlık kısa belirti; gövde Munin sürümü, işletim sistemi, hangi adım, hatanın
+ilk birkaç satırı, ne denendi. Konuşma metni, dosya yolu, kullanıcı adı, ad, e-posta, kurum bilgisi koyma.
+Metni bir dosyaya yaz, `PY engine/privacy.py --paths <dosya>` ile tara (bulgu varsa düzelt). `gh auth status`
+çalışıyorsa `gh issue create -R emirdegirmenci/munin --label bug --title "..." --body-file <dosya>`; yoksa metni
+kullanıcıya ver ve https://github.com/emirdegirmenci/munin/issues/new adresine yapıştırmasını söyle.

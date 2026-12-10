@@ -80,10 +80,20 @@ Evet derse:
    Tarayıcı bulduğu değeri göstermez; dosyayı açıp kendin bul.
 5. `gh pr create`: başlık ne düzeldi, gövde neden ve nasıl denendiği. Repodaki "gizlilik" kontrolü PR'da
    tekrar çalışır; kırmızıysa düzelt.
-Kod değişikliği yerine yalnız sorun bildirmek (issue) istenirse aynı kurallar geçerli: kullanıcıya sor, "issue
-senin GitHub hesabınla gider, anonim değildir" de, başlık ve gövdeyi `munin gizlilik --stdin`'den geçir;
-konuşma metni, dosya yolu, ad ya da kurum bilgisi koyma. Başlığı ve gövdeyi bir dosyaya yaz, O DOSYAYI tara,
-`gh issue create -R emirdegirmenci/munin --title "..." --body-file <taranan dosya>` ile gönder (etkileşimli giriş açma).
+
+## Hata bildirmek (issue)
+Munin'in kendisi hata verirse (kurulum, güncelleme, doktor, hook, `munin` komutu) önce ham hatayı kullanıcıya
+yansıtmadan `munin doktor` ile bak ve düzeltebildiğini düzelt. Hata Munin'in kusuruysa (kullanıcının makinesine
+özgü bir engel değilse), düzeltsen de düzeltemesen de, iş bitince doğal bir arada BİR KEZ sor: "Bu hatayı
+Munin'e bildirmek ister misin? Bildirim senin GitHub hesabınla gider, anonim değildir." Hayır derse bırak.
+Evet derse:
+1. Başlık: kısa belirti. Gövde: Munin sürümü (`munin surum`), işletim sistemi, hangi adım/komut, hatanın ilk
+   birkaç satırı, ne denendi ve sonuç. Konuşma metni, dosya yolu, kullanıcı adı, ad, e-posta, kurum bilgisi KOYMA
+   (yolları `~/.munin/...` biçiminde yaz).
+2. Başlığı ve gövdeyi bir dosyaya yaz, O DOSYAYI `munin gizlilik --paths <dosya>` ile tara; bulgu varsa düzelt.
+3. `gh auth status` çalışıyorsa: `gh issue create -R emirdegirmenci/munin --label bug --title "..." --body-file
+   <taranan dosya>` (etkileşimli giriş açma), linki kullanıcıya ver. `gh` yoksa ya da girişsizse: metni
+   kullanıcıya ver, https://github.com/emirdegirmenci/munin/issues/new adresine yapıştırmasını söyle.
 
 ## Konuya göre paket (hepsi isteğe bağlı)
 Kullanıcı bir konuda yardım isterken ilgili paket kurulu değilse, işi engellemeden bir kez öner

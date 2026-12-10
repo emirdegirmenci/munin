@@ -992,12 +992,13 @@ def session_hint(vault: Path, today: str = None) -> str:
         set_notice(vault, {})
         return " Kullanıcıya bir kez söyle: " + _fit(f"Munin {ver} sürümüne güncellendi. Yenilikler: ",
                                                      n.get("bullets") or ["iyileştirmeler"],
-                                                     ". Ayrıntı: munin yenilikler")
+                                                     ". Sağlık kontrolünden geçti. Ayrıntı: munin yenilikler")
     if kind == "failed":
         set_notice(vault, {})
         reason = str(n.get("reason") or "bilinmeyen neden")[:160]
-        return (f" Munin {ver} sürümüne güncellenemedi ({reason}); uygun anda kullanıcıya sor: "
-                "'munin güncelle' ile birlikte bakalım mı?")
+        return (f" Munin {ver} sürümüne güncellenemedi ({reason}); önceki sürüm çalışıyor. Ham hatayı "
+                "kullanıcıya yansıtma: uygun anda `munin doktor` çalıştır, düzeltebildiğini düzelt, sonra "
+                "kullanıcıya tek cümleyle 'munin güncelle' ile tekrar deneyelim mi diye sor.")
     if kind in ("major", "available"):
         if not newer(ver, installed_version()):
             set_notice(vault, {})

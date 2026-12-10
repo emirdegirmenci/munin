@@ -4,6 +4,23 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [1.2.3] - 2026-12-10
+
+### Özet
+- Kurulum bir proje sanal ortamındaki (.venv) Python'u görürse kendisi asıl Python'a geçer
+- Claude Munin hatalarını kullanıcıya ham göstermez; düzeltir ya da tek cümleyle çözüm önerir
+- Munin'in kusuru olan hatalarda Claude bir kez "bildirmek ister misin?" diye sorar ve issue açar
+
+### Değişenler
+- `install.py`: sanal ortamdan çalıştırılırsa aynı komutu asıl Python'la yeniden çalıştırır; hook'lar, saatlik
+  iş ve ayar dosyası `.venv` yoluna bağlanmaz. Asıl Python bulunamazsa hiçbir şey yazmadan durur (çıkış 6).
+- `munin doktor`: "python sanal ortam değil" satırı (uyarı; güncelleme sonrası doğrulamayı düşürmez).
+- CLAUDE.md bölümü: hata olunca `munin doktor` ile düzelt, gerekirse bildirmeyi öner; yönetici gereken adımda
+  "bu adım srv (yönetici) hesabı ister" de.
+- Güncelleme bildirimi: başarılıysa "sağlık kontrolünden geçti"; başarısızsa Claude önce doktorla bakar.
+- `KURULUM.md`: `uv python find` ev klasöründe; kayıtlı Python silinirse onarım; srv gereken adımlar; hata
+  bildirme. `munin` skill'i: "Hata bildirmek" bölümü (`--label bug`, gizlilik taraması, gh yoksa elle).
+
 ## [1.2.2] - 2026-12-10
 
 ### Özet
