@@ -220,6 +220,11 @@ def cmd_doktor(rest) -> int:
     v = sys.version_info
     bad += not _row(v >= (3, 10), "python", f"{sys.executable} {v.major}.{v.minor}",
                     "Python 3.10+ gerekli; KURULUM.md 'Python kurulumu' bölümü")
+    in_venv = os.path.normcase(os.path.normpath(sys.prefix)) != os.path.normcase(os.path.normpath(sys.base_prefix))
+    _row(True if not in_venv else None, "python sanal ortam değil",
+         "evet" if not in_venv else f"hayır ({sys.prefix})",
+         "Munin bir proje sanal ortamına bağlı; o klasör silinirse Munin durur. Düzeltme (kayıtlar korunur): "
+         "sanal ortam dışındaki Python ile ~/.munin/kaynak/install.py --apply --from-config")
     ok, det = check_interpreter(sys.executable)
     bad += not _row(ok, "python çalışıyor mu", det,
                     "Engel varsa: KURULUM.md 'İzin reddedildi' bölümü (farklı Python yolu ya da BT'den izin)")

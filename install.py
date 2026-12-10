@@ -198,6 +198,10 @@ def block_body(a: dict) -> str:
         "- Bir alanda işe başlamadan `munin ara ders <konu>` ve `munin ara karar <konu>`; çıkan kurala uy.",
         "- Düzeltilirsen ya da bir düzeltme önce başarısız sonra başarılı olursa tek ders yaz (`munin ders`).",
         "- Kullanıcıdan adım gerekirse: önce kontrol et, yapabileceği en basit yolu seç, adım adım yönlendir, doğrula.",
+        "- Munin ya da kurulum hata verirse ham hatayı kullanıcıya yansıtma: `munin doktor` çalıştır, düzeltebildiğini "
+        "düzelt, gerisi için tek cümlelik düzeltme öner; Munin'in kusuruysa bildirmek isteyip istemediğini bir kez sor "
+        "(`munin` skill'i, Hata bildirmek). Yönetici yetkisi gereken adımda açıkça "
+        "\"bu adım srv (yönetici) hesabı ister\" de; yönetici gerektirmeyen yol varsa onu öner.",
         f"- Kullanıcının repo'suna Munin notu yazma; her şey vault'ta: {posix(a['vault'])}",
     ])
 
@@ -820,8 +824,52 @@ def hook_cmd(args) -> int:
     return subprocess.call([sys.executable, str(script), *args])
 
 
+def base_python(prefix=None, base_prefix=None, base_exe=None, exists=os.path.isfile):
+    """Sanal ortamdaysak (venv/.venv; ornegin bir proje klasorunde `uv python find`) gercek Python'un yolu.
+    None = sanal ortam degil; "" = sanal ortam ama gercek Python bulunamadi. Hook'lar ve saatlik is bu yola
+    mutlak yazildigi icin venv'e baglanmak, proje silinince Munin'i sessizce bozar."""
+    prefix = sys.prefix if prefix is None else prefix
+    base_prefix = sys.base_prefix if base_prefix is None else base_prefix
+    if os.path.normcase(os.path.normpath(prefix)) == os.path.normcase(os.path.normpath(base_prefix)):
+        return None
+    base_exe = getattr(sys, "_base_executable", "") if base_exe is None else base_exe
+    cands = [base_exe]
+    if os.name == "nt":
+        cands.append(os.path.join(base_prefix, "python.exe"))
+    else:
+        cands += [os.path.join(base_prefix, "bin", "python3"), os.path.join(base_prefix, "bin", "python")]
+    for c in cands:
+        if c and exists(c) and os.path.normcase(c) != os.path.normcase(sys.executable):
+            return c
+    return ""
+
+
+def leave_venv(argv) -> int:
+    """Sanal ortamdaysak ayni komutu gercek Python'la yeniden calistir. None = devam (sanal ortam degiliz)."""
+    if os.environ.get("MUNIN_VENV_REEXEC") == "1":
+        return None
+    real = base_python()
+    if real is None:
+        return None
+    if not real:
+        print(f"DURDU: Bu Python bir sanal ortamda ({sys.executable}) ve asıl Python'u bulunamadı. Munin'i "
+              "sanal ortama bağlamıyorum (proje silinince Munin bozulur). Claude için: KURULUM.md 1. adımla "
+              "sanal ortam dışında bir Python bul (`uv python find` komutunu ev klasöründe çalıştır) ve aynı "
+              "komutu onunla tekrar çalıştır. Hiçbir şey yazılmadı.")
+        return 6
+    print(f"Not: {sys.executable} bir sanal ortamda; Munin'in kalıcı olması için asıl Python ile devam "
+          f"ediliyor: {real}")
+    sys.stdout.flush()
+    env = dict(os.environ, MUNIN_VENV_REEXEC="1")
+    env.pop("VIRTUAL_ENV", None)
+    return subprocess.call([real, str(Path(__file__).resolve()), *argv], env=env)
+
+
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    rc = leave_venv(argv)
+    if rc is not None:
+        return rc
     if argv and argv[0] == "hook":
         return hook_cmd(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
