@@ -221,9 +221,16 @@ talebini ilet (hazır cümleyi sen yaz). (3) Doktor bu durumu "python çalışı
 bölüm. (4) Claude'u tamamen kapatıp aç (masaüstü uygulamasında sistem tepsisinden de çık). Hook'lar kabuk
 kullanmaz; Git Bash engeli onları etkilemez.
 
-**az login başarısız (fabric).** `munin fabric` çıktısındaki "Sonraki" satırını uygula. Tarayıcı açılmıyorsa
-`az login --use-device-code`: ekranda çıkan kodu https://microsoft.com/devicelogin adresine gir, şirket
-hesabınla giriş yap. "Onay gerekli (AADSTS65001)" ise BT/Fabric yöneticisine sor; kullanıcı düzeltemez.
+**az login başarısız (fabric).** `munin fabric` çıktısındaki "Sonraki" satırını uygula. Giriş komutu
+`az login --allow-no-subscriptions` (Fabric kullanıcılarının çoğunda Azure aboneliği yok; bayraksız komut
+"No subscriptions found" ile biter). Windows'ta hesap seçme penceresi açılır, çoğu zaman başka pencerelerin
+arkasında kalır: görev çubuğuna bak. Pencere hiç gelmezse `az config set core.enable_broker_on_windows=false`
+çalıştır ve aynı komutu tekrar dene; bu kez tarayıcı açılır.
+**`--use-device-code` KULLANMA:** KU'da Conditional Access cihaz kodu girişini engelliyor; şifre doğru olsa da
+"You don't have access to this" ekranı çıkar (2026-12-10'da bir kurulumda görüldü, etkileşimli girişle çözüldü).
+Etkileşimli giriş de aynı ekrana düşerse bilgisayar kurumsal/uyumlu cihaz değildir: "More details"teki hata
+kodu ve Correlation ID ile BT destek hattına yaz. "Onay gerekli (AADSTS65001)" ise BT/Fabric yöneticisine
+sor; kullanıcı düzeltemez.
 
 **settings.json bozuk.** Kurucu dokunmadan durur. `~/.munin/backups/<zaman>/settings.json` son sağlam kopyadır;
 kullanıcıya göstererek geri koy.
