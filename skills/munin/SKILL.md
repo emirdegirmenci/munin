@@ -99,7 +99,8 @@ Evet derse:
 Kullanıcı bir konuda yardım isterken ilgili paket kurulu değilse, işi engellemeden bir kez öner
 (`munin paket oner <ad>` yalnız işaretler; kullanıcı evet derse kur: `{{REAPPLY}} --add-pack <ad>`;
 istemezse `munin paket reddet <ad>`): Rayfin / Fabric uygulaması, pano, KU tasarımı → `rayfin`
-(ekiple paylaşma skill'i `munin-katki` de bu pakette); Fabric / Power BI verisi → `fabric`; PR → `pr-kontrol`.
+(ekiple paylaşma skill'i `munin-katki` de bu pakette); Fabric / Power BI verisi → `fabric`; PR → `pr-kontrol`;
+kullanıcı klasörlerini/projelerini düzenlemek isterse → `klasor-duzeni` (yalnız isterse, kendiliğinden önerme).
 
 ## Kanıtlı öneriler ve tanışma
 SessionStart satırı bazen "uygun bir arada öner/sor" der. İş ortasında sorma; doğal bir arada tek
