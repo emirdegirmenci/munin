@@ -4,7 +4,7 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
-## [Yayımlanmamış]
+## [1.3.0] - 2026-12-11
 
 ### Özet
 - Yeni `klasor-duzeni` paketi: projeler tek kök klasörde, worktree'ler `wt/` altında, PR'ı merge olan worktree silinir
