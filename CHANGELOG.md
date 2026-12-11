@@ -4,6 +4,18 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [Yayımlanmamış]
+
+### Özet
+- Yeni `klasor-duzeni` paketi: projeler tek kök klasörde, worktree'ler `wt/` altında, PR'ı merge olan worktree silinir
+- Kullanıcı "klasörlerimi düzenle" derse Claude önce envanter çıkarır, öneri yapar, onaysız taşımaz
+- Paket isteğe bağlıdır; hiçbir role varsayılan değil, yalnız kullanıcı isterse kurulur
+
+### Eklenenler
+- `packs/klasor-duzeni`: kural dosyası ve `klasor-duzeni` skill'i; yeni proje/worktree yeri ve merge sonrası güvenli silme.
+- `klasor-duzeni` skill'i düzen isteyene envanter, bağımlılık, öneri, taşıma ve doğrulama adımlarını izler.
+- `KURULUM.md` paket listesi ve `munin` skill'i: `klasor-duzeni` yalnız kullanıcı isterse önerilir.
+
 ## [1.2.3] - 2026-12-10
 
 ### Özet

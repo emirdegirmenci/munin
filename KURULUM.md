@@ -147,6 +147,8 @@ Adını sorma; kullanıcıyla adıyla değil, doğal konuş (kurucu kayıtlar i�
      diyene işaretli göster. Rayfin rehberi + KU tasarım dili ve 23 kütüphanelik KU renkli katalog +
      yaptığını ekiple paylaşma (katkı) skill'leri.
    - `llm-butce` — yalnız kullanıcı "LLM uygulaması geliştiriyorum" derse öner (tarif, kod yok).
+   - `klasor-duzeni` — isteğe bağlı, hiçbir role varsayılan değil: yalnız kullanıcı "projelerimi/klasörlerimi
+     düzenle" derse öner. Projeleri tek kökte toplar, worktree'leri `wt/` altına açar, merge olanı siler.
 
 Sorulardan sonra tek sade cümleyle bilgi ver (soru değil): "Munin her gün bir kez yeni sürüm var mı diye
 bakar, küçük güncellemeleri kendisi kurar ve sana söyler; istemezsen 'otomatik güncellemeyi kapat' demen
