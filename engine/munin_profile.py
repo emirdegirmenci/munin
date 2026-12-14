@@ -135,7 +135,8 @@ def load_prompts(vault: Path, days: int = WEEKLY_WINDOW):
         con = mdb.connect(vault)
         since = (datetime.datetime.now() - datetime.timedelta(days=days)).isoformat()
         rows = [(mdb.local_day(r["ts"]), r["sid"], r["text"] or "")
-                for r in con.execute("SELECT ts, sid, text FROM prompts WHERE ts>=? AND trivial=0", (since,))]
+                for r in con.execute("SELECT p.ts, p.sid, p.text FROM prompts p JOIN sessions s ON s.sid=p.sid"
+                                     " WHERE p.ts>=? AND p.trivial=0 AND s.internal=0", (since,))]
         mdb.close_all()
         return rows
     except Exception:

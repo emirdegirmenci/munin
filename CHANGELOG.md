@@ -4,12 +4,151 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
-## [Yayımlanmadı]
+## [Unreleased]
 
 ### Düzeltilenler
 - Oturum kuyruğu 3'ten az soru içeren oturumları hiç almıyordu; tek mesajla başlayıp uzun inceleme
   yapılan oturumlar (alarm/olay analizi) kayda geçmiyordu. Artık az soru olsa da asistan en az 1500
   karakter yazdıysa oturum kuyruğa alınır (`backfill` ve oturum sonu aynı kuralı kullanır).
+
+### Eklenenler
+- Bakım (`maintain.py`) artık `notes/` içindeki kırık `[[wikilink]]` ve göreli `.md` linklerini `memory/reviews/kirik-linkler.md`'ye yazar; hiçbir şeyi silmez ya da düzeltmez, `notes/memory-archive` taranmaz.
+
+## [1.3.0] - 2026-12-11
+
+### Özet
+- Yeni `klasor-duzeni` paketi: projeler tek kök klasörde, worktree'ler `wt/` altında, PR'ı merge olan worktree silinir
+- Kullanıcı "klasörlerimi düzenle" derse Claude önce envanter çıkarır, öneri yapar, onaysız taşımaz
+- Paket isteğe bağlıdır; hiçbir role varsayılan değil, yalnız kullanıcı isterse kurulur
+
+### Eklenenler
+- `packs/klasor-duzeni`: kural dosyası ve `klasor-duzeni` skill'i; yeni proje/worktree yeri ve merge sonrası güvenli silme.
+- `klasor-duzeni` skill'i düzen isteyene envanter, bağımlılık, öneri, taşıma ve doğrulama adımlarını izler.
+- `KURULUM.md` paket listesi ve `munin` skill'i: `klasor-duzeni` yalnız kullanıcı isterse önerilir.
+
+## [1.2.3] - 2026-12-10
+
+### Özet
+- Kurulum bir proje sanal ortamındaki (.venv) Python'u görürse kendisi asıl Python'a geçer
+- Claude Munin hatalarını kullanıcıya ham göstermez; düzeltir ya da tek cümleyle çözüm önerir
+- Munin'in kusuru olan hatalarda Claude bir kez "bildirmek ister misin?" diye sorar ve issue açar
+
+### Değişenler
+- `install.py`: sanal ortamdan çalıştırılırsa aynı komutu asıl Python'la yeniden çalıştırır; hook'lar, saatlik
+  iş ve ayar dosyası `.venv` yoluna bağlanmaz. Asıl Python bulunamazsa hiçbir şey yazmadan durur (çıkış 6).
+- `munin doktor`: "python sanal ortam değil" satırı (uyarı; güncelleme sonrası doğrulamayı düşürmez).
+- CLAUDE.md bölümü: hata olunca `munin doktor` ile düzelt, gerekirse bildirmeyi öner; yönetici gereken adımda
+  "bu adım srv (yönetici) hesabı ister" de.
+- Güncelleme bildirimi: başarılıysa "sağlık kontrolünden geçti"; başarısızsa Claude önce doktorla bakar.
+- `KURULUM.md`: `uv python find` ev klasöründe; kayıtlı Python silinirse onarım; srv gereken adımlar; hata
+  bildirme. `munin` skill'i: "Hata bildirmek" bölümü (`--label bug`, gizlilik taraması, gh yoksa elle).
+
+## [1.2.2] - 2026-12-10
+
+### Özet
+- Fabric girişinde cihaz kodu (`--use-device-code`) artık önerilmiyor: KU'da bu giriş yöntemi engelli
+- Önerilen giriş `az login --allow-no-subscriptions`; pencere gelmezse tarayıcıdan giriş yolu gösterilir
+- "You don't have access to this" ekranı çıkarsa ne yapılacağı kurulum rehberinde anlatılıyor
+
+### Düzeltilenler
+- `munin fabric` (fabric_doctor): giriş yapılmamışsa etkileşimli giriş, görev çubuğu uyarısı ve
+  `core.enable_broker_on_windows=false` ile tarayıcı yedeği önerilir; device code'un neden çalışmadığı yazılır.
+- `KURULUM.md` sorun giderme: "You don't have access to this" ekranının anlamı ve ne zaman BT'ye gidileceği.
+- `connecting-to-fabric` (reference/auth.md): KU'da device code önerilmemesi notu.
+
+## [1.2.1] - 2026-12-09
+
+### Özet
+- Claude sohbette yalnız karar, hata ve açık işi değil, ilgili her kalıcı notu panoya ayrı ayrı yazar
+- Ölçülen sayılar, ortam bilgisi, tercihler ve dersler de olduğu an kaydedilir
+- Rayfin panoları aksi söylenmedikçe masaüstü web için yapılır; mobile boşuna emek harcanmaz
+
+### Değişenler
+- Çekirdek skill'deki "Panoya anında kayıt" listesi örnek olarak yazıldı; olgu, tercih, profil, görev ve
+  ders türleri de eklendi; geçici ayrıntıların yazılmaması kuralı eklendi.
+- `rayfin-uygulama` ve `ku-tasarim-dili`: hedef varsayılan olarak masaüstü web (1280–1920 px); mobil, tablet
+  ve iOS görünümü yalnız istenirse.
+
+## [1.2.0] - 2026-12-09
+
+### Özet
+- Yeni, isteğe bağlı `rayfin` paketi: Rayfin ile Fabric'te pano ve iç uygulama yapacaklar için rehber
+- KU tasarım dili: 23 kütüphanelik görsel katalog, her kütüphane için KU renk teması, hazır KU bileşenleri
+- Yaptığın skill ya da tasarımı tek onayla ekiple paylaşabilirsin; paketlemeyi ve PR'ı Claude yapar
+
+### Eklenenler
+- `packs/rayfin` (isteğe bağlı, hiçbir role varsayılan değil): `rayfin-uygulama` (kurulum, yayın, bilinen
+  tuzaklar, yetki, kapasite ölçümü, LLM asistanında bütçe/sınır/prompt injection korumaları ve testleri),
+  `ku-tasarim-dili` (karar akışı: varsayılan KU kütüphanesi, gerekirse katalogdan seçim, renkler her zaman
+  KU; lisans kuralları; `ku-tema/` uyarlayıcıları; `katalog/` görselleri ve örnek kodları), `munin-katki`
+  (yeniden kullanılabilir işi ayıklayıp gizlilik taramasından geçirerek PR olarak önerme).
+- Paket önerisi Rayfin konuşmalarını tanır (Türkçe karakterli yazımlar dahil) ve paketi bir kez önerir.
+
+### Değişenler
+- Claude kararları, bulunan hataları ve açık işleri sohbet sırasında, olduğu an ve ayrı ayrı panoya yazar;
+  hata düzelince ya da iş bitince aynı oturumda kapatır (önceden çoğu iş sonunda toplu yazılıyordu).
+
+## [1.1.3] - 2026-12-08
+
+### Özet
+- Arka plan kâtibi konuşmanın son mesajına cevap vermeye kalkmıyor, yalnız kayıt çıkarıyor
+- Bu yüzden boş kalan saatlik işlemeler ve görev doldurmaları artık kayıt üretiyor
+- Düzeltme tek model çağrı noktasında, Munin'in bütün arka plan çağrıları korunur
+
+### Düzeltilenler
+- Döküm kullanıcının bir mesajıyla bitince model talimatı bırakıp o konuşmayı sürdürüyordu
+  ("Tamam, bir şey yapmıyorum…"); cevap JSON olmadığı için oturum kayıtsız kalıyor, denemeler
+  tükenince atlanıyordu. Model girdisi artık açıkça sınırlanır ve sonuna "konuşmayı sürdürme,
+  yalnız istenen biçimde cevap ver" hatırlatması eklenir. Düzeltme tek model çağrı noktasında
+  (`run_model`), saatlik kuyruk ve görev doldurma ikisi de korunur.
+
+## [1.1.2] - 2026-12-07
+
+### Özet
+- Codex'in betiklerle çalıştırılan (`codex exec`) oturumları artık senin isteğin gibi görev olarak kaydedilmez
+- Daha önce böyle kaydedilmiş oturumlar saatlik işte bir kez düzeltilir, açık mesajlarından görev yazılmaz
+- Bu oturumlar kişisel öneri ve paket önerisi sayımına da girmez
+
+## [1.1.1] - 2026-12-07
+
+### Özet
+- Masaüstünde ya da klasörsüz açtığın sohbetler de artık Munin'e girer (saatlik iş açıksa)
+- Repoya kişisel veri girmesin diye `munin gizlilik` taraması eklendi, her PR'da GitHub'da da çalışır
+- Güncelleme bildirimi artık maddeleri cümle ya da kelime ortasında kesmiyor
+
+### Değiştirilenler
+- Kurulumda adın sorulmaz; ilk kurulumda Munin kısaca kendini anlatır (1.1.0'dan beri)
+
+## [1.1.0] - 2026-12-07
+
+### Eklenenler
+- Masaüstünde ya da klasörsüz açıp günlerce kapatmadığın sohbetler de artık deftere girer: saatlik iş, bir
+  saattir sessiz duran son 3 günün konuşmalarını kuyruğa alır.
+- Saatlik iş kapalıysa ve işlenmeyi bekleyen konuşman varsa Munin bunu bir kez söyler; açmak tek komut:
+  `munin saatlik ac` (zamanlayıcıyı kurar, çalıştığını doğrular, ancak sonra ayarı açar). İşlenecek konuşma ya da görev
+  yoksa model çağrısı yok.
+- Repoya kişisel veri girmesin diye tarayıcı: `munin gizlilik`. Her PR'da GitHub'da da çalışır; bulduğu değeri
+  ekrana basmaz. Munin'de hata bulan Claude, sana sorup onayınla PR açabilir (önce bu taramadan geçer).
+- İlk kurulumda kısa bir "Munin nedir, nasıl çalışır" açıklaması.
+
+### Değiştirilenler
+- Kurulumda adın sorulmaz; Munin seninle adınla değil, doğal konuşur.
+- İsteğe bağlı sorular (öneri, tanışma, saatlik iş) en fazla haftada bir gelir; sürüm bildirimi bunun dışında.
+- `munin ara` aynı konuda çok kayıt varken yeni kayıtları biraz öne alır (alaka skoruna en çok %30,
+  yarı ömrü 30 gün; "hangi aşamada kalmıştı", "geçenlerde" gibi sorular). Çok daha alakalı eski kayıt
+  yine üstte kalır. Gösterilen skor ve "sonuç yok" eşiği değişmedi; `munin unut` adayları eskisi gibi
+  yalnız alakaya göre sıralanır. 40 soruluk ölçümde (18'i gerçek kullanıcı sorusu) ilk 5'te doğru
+  kaydı bulma 0,88'den 0,93'e (gerçek sorularda 0,83'ten 0,89'a), MRR 0,75'ten 0,80'e çıktı.
+- Proje olmayan bir klasörde (masaüstü, ev dizini, klasörsüz oturum) açılan oturum artık boş sayılarla
+  başlamaz: SessionStart satırı bütün projelerin açık işlerini, derslerini ve son hareketli projeleri
+  gösterir.
+
+## [1.0.1] - 2026-12-07
+
+### Düzeltilenler
+- `munin fabric` her çağrıda, `munin gecmis --tum` / `--days N` ise oturumları kuyruğa ekledikten sonra
+  `UnboundLocalError` ile çöküyordu (kurulumun 6. ve 7. adımları). `main()` içindeki yerel import
+  kaldırıldı. (#1, teşekkürler @bsakrulu)
 
 ## [1.0.0] - 2026-12-06 — ilk sürüm
 

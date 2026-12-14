@@ -35,16 +35,25 @@ LINE_CAP = 900          # SessionStart satiri: kisa tut (her oturuma giren metin
 
 
 def _counts(vault: Path, project: str) -> dict:
+    """Sayilar. project 'genel' ise (oturum bir projeye bagli olmayan klasorde: masaustu, ev,
+    klasorsuz) ve baska proje varsa TUM projeler sayilir ('all': True). Defter bir kez okunur.
+    'recent': 'genel' disi projeler, en son hareket eden once."""
     from common import BOARD_KINDS, DONE_STATUSES, board_state, load_ledger, resolve
     recs = load_ledger(vault)
     active, _, _, _ = resolve(recs)
     states = board_state(recs)
-    mine = [r for r in active if r.get("project") == project]
+    last = {}
+    for r in active:
+        if r.get("project") and r.get("project") != "genel":
+            last[r["project"]] = max(last.get(r["project"], ""), str(r.get("ts", "")))
+    every = project == "genel" and bool(last)
+    mine = [r for r in active if every or r.get("project") == project]
     open_items = [r for r in mine if r.get("kind") in BOARD_KINDS
                   and states.get(r["id"], ("todo", "p2"))[0] not in DONE_STATUSES]
     lessons = [r for r in active if r.get("kind") == "lesson"
-               and (r.get("project") in (project, "genel") or not r.get("project"))]
-    return {"open": len(open_items), "lessons": len(lessons),
+               and (every or r.get("project") in (project, "genel") or not r.get("project"))]
+    return {"open": len(open_items), "lessons": len(lessons), "all": every,
+            "recent": [p for p, _ in sorted(last.items(), key=lambda kv: kv[1], reverse=True)],
             "p0": len([r for r in open_items if states.get(r["id"], ("todo", "p2"))[1] == "p0"])}
 
 
@@ -72,39 +81,41 @@ def _days_since(day) -> int:
         return 10 ** 6
 
 
-def session_start(d: dict) -> str:
-    from common import load_config, project_for_path, state_get, state_set, user_name, vault_default
-    import munin_queue
-    vault = vault_default()
-    if not vault.is_dir():
+ASK_EVERY_DAYS = 7      # isteğe bağlı soruların ortak sıklığı (1.1.0: kullanıcı dırdır hissetmesin)
+HOURLY_OFFER_MIN_PENDING = 3
+
+
+def _hourly_offer(vault: Path, cfg: dict, pending: int, room: int = LINE_CAP) -> str:
+    """Saatlik iş kapalı ve kayıt açığı gözleniyorsa BİR KEZ (cevapsızlık da tekrarı kapatır).
+    Satıra sığmayacaksa gösterilmiş sayılmaz (kesilen teklif tüketilmesin)."""
+    from common import state_get, state_set
+    if cfg.get("hourly") or pending <= HOURLY_OFFER_MIN_PENDING or state_get(vault, "hourly_offer"):
         return ""
-    project = project_for_path(vault, d.get("cwd") or os.getcwd(), "genel")
-    c = _counts(vault, project)
-    _mine, pending = munin_queue.pending_count(vault, project)
-    parts = [f"{c['open']} açık iş" + (f" ({c['p0']} acil)" if c["p0"] else ""),
-             f"{c['lessons']} ders", f"{pending} bekleyen oturum"]
-    try:
-        import tasks
-        rem = tasks.start_info(vault, d)["reminders"]
-        if rem:
-            parts.append(f"{rem} hatırlatma")
-    except Exception:
-        pass
-    line = f"[Munin] {user_name()} · proje={project} · " + ", ".join(parts) + "."
+    text = (f" Uygun bir arada bir kez söyle: '{pending} konuşman henüz Munin'e işlenmedi. Saatlik işi açarsan "
+            "bunları Claude aboneliğinle (Haiku) saatte bir kendisi işler; işlenecek konuşma ya da görev yoksa "
+            "model çağrısı yok. Daha iyi deneyim için açmanız önerilir.' (evet: munin saatlik ac; hayır: bir daha "
+            "sorma).")
+    if len(text) > room:
+        return ""
+    state_set(vault, "hourly_offer", datetime.date.today().isoformat())
+    return text
+
+
+def _optional_ask(vault: Path, project: str, pending: int, room: int = LINE_CAP) -> str:
+    """İsteğe bağlı sorulardan EN FAZLA biri, ASK_EVERY_DAYS günde bir (tek sayaç).
+    Sıra: saatlik iş (kayıt açığı) > kanıtlı öneri / tanışma sorusu > paket > geçmiş > hakkımda."""
+    from common import load_config, state_get, state_set
+    if _days_since(state_get(vault, "ask_last")) < ASK_EVERY_DAYS:
+        return ""
     cfg = load_config()
     today = datetime.date.today().isoformat()
-    # En fazla BIR ek oge (gunde bir kez): kanitli oneri / tanisma sorusu > paket onerisi > gecmis.
-    extra = ""
-    try:                      # surum bildirimi (guncellendi / guncellenemedi / yeni surum) once gelir
-        import updater
-        extra = updater.session_hint(vault)
-    except Exception:
-        extra = ""
-    try:
-        import munin_profile
-        extra = extra or munin_profile.session_hint(vault)
-    except Exception:
-        pass
+    extra = _hourly_offer(vault, cfg, pending, room)
+    if not extra:
+        try:
+            import munin_profile
+            extra = munin_profile.session_hint(vault)
+        except Exception:
+            extra = ""
     sug = cfg.get("pending_suggestion")
     if not extra and sug and state_get(vault, "suggest_shown") != today:
         state_set(vault, "suggest_shown", today)
@@ -116,9 +127,48 @@ def session_start(d: dict) -> str:
         state_set(vault, "history_hint", today)
         extra = " Bu projenin geçmiş sohbetleri taranmadı; uygun anda 'geçmişi içe aktarayım mı?' diye sor."
     if not extra and cfg.get("about_import") in ("later", "now") and _days_since(state_get(vault, "about_hint")) >= 7:
-        state_set(vault, "about_hint", today)       # haftada en fazla bir kez
+        state_set(vault, "about_hint", today)
         extra = (" Uygun anda bir kez sor: 'ChatGPT ya da claude.ai'nin senin hakkında bildiklerini Munin'e "
                  "aktaralım mı?' (evet: hakkimda-aktar skill'i; istemezse: munin hakkimda hayir).")
+    if extra:
+        state_set(vault, "ask_last", today)
+    return extra
+
+
+def session_start(d: dict) -> str:
+    from common import load_config, project_for_path, state_get, state_set, user_name, vault_default
+    import munin_queue
+    vault = vault_default()
+    if not vault.is_dir():
+        return ""
+    project = project_for_path(vault, d.get("cwd") or os.getcwd(), "genel")
+    c = _counts(vault, project)
+    # 1.1.0: masaustu/ev/klasorsuz oturum yalniz 'genel'in (cogu zaman bos) sayilarini goruyordu.
+    scope = "tüm projeler: " if c["all"] else ""
+    _mine, pending = munin_queue.pending_count(vault, project)
+    parts = [f"{scope}{c['open']} açık iş" + (f" ({c['p0']} acil)" if c["p0"] else ""),
+             f"{c['lessons']} ders", f"{pending} bekleyen oturum"]
+    try:
+        import tasks
+        rem = tasks.start_info(vault, d)["reminders"]
+        if rem:
+            parts.append(f"{rem} hatırlatma")
+    except Exception:
+        pass
+    if scope:
+        parts.append("son hareket: " + ", ".join(c["recent"][:4]))
+    line = f"[Munin] {user_name()} · proje={project} · " + ", ".join(parts) + "."
+    if scope:
+        line += " Geçmişe dönük soruda önce munin ara <terim>."
+    extra = ""
+    try:                      # surum bildirimi (guncellendi / guncellenemedi / yeni surum) sayac disi
+        import updater
+        extra = updater.session_hint(vault)
+    except Exception:
+        extra = ""
+    if not extra:
+        tail = " Ayrıntı: munin ara ders|karar <konu>."
+        extra = _optional_ask(vault, project, pending, room=LINE_CAP - len(line) - len(tail))
     line += extra + " Ayrıntı: munin ara ders|karar <konu>."
     try:
         import maintain

@@ -75,7 +75,10 @@ az login --service-principal -u <appId> --certificate /path/cert.pem --tenant <t
 **Managed identity** — best inside Azure compute; no credential material at all.
 `az login --identity`, or `DefaultAzureCredential()` from `azure-identity`.
 
-**User (interactive / device code)** — for local exploration. Note that a *user* often
+**User (interactive)** — for local exploration. Do not suggest `--use-device-code`
+at KU: Conditional Access blocks the device code flow ("You don't have access to this"
+even with a correct password); use plain `az login`, or the browser fallback
+`az config set core.enable_broker_on_windows=false`. Note that a *user* often
 sees workspaces a *service principal* cannot, so verifying with your own login can
 produce a false positive. Always verify with the identity the job will actually use.
 

@@ -1,0 +1,132 @@
+.sh {
+  /* KU nötrleri (ku-tema/palette.ts) */
+  --bg: #f7f7f9;
+  --card: #fff;
+  --ink: #201f2b;
+  --mute: #6b6a78;
+  --line: #dcdce3;
+  --radius: 6px;
+  font-family: system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: 22px 32px;
+  box-sizing: border-box;
+}
+.sh * {
+  box-sizing: border-box;
+}
+.sh-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+.sh-head h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 650;
+}
+.sh-head p {
+  margin: 3px 0 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+.sh-lib {
+  font-size: 12px;
+  color: var(--mute);
+  border: 1px solid var(--line);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.sh-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  min-width: 0;
+}
+.sh-card h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sh-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.sh-kpi .k {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.sh-kpi .v {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+.sh-kpi .n {
+  font-size: 12px;
+  color: var(--mute);
+}
+.sh-row {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.sh-r1 {
+  grid-template-columns: 2fr 1fr;
+}
+.sh-r2 {
+  grid-template-columns: 1fr 1fr;
+}
+.sh-r3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.sh-chart {
+  height: 248px;
+  position: relative;
+}
+/* ---- temalar ---- */
+.sh.t-echarts {
+  --radius: 4px;
+  font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+}
+.sh.t-nivo {
+  --radius: 10px;
+  font-family: 'Segoe UI', 'Helvetica Neue', sans-serif;
+}
+.sh.t-visx {
+  --bg: #ffffff;
+  --card: #ffffff;
+  --line: #ededed;
+  --radius: 0;
+  font-family: 'Segoe UI', 'Helvetica Neue', sans-serif;
+}
+.sh.t-visx .sh-card {
+  border: 0;
+  border-top: 1px solid #201f2b;
+  padding: 12px 2px;
+}
+.sh.t-visx .sh-card h3 {
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sh.t-visx .sh-kpi .v {
+  font-weight: 300;
+  font-size: 34px;
+}
+.sh.t-chartjs {
+  --radius: 8px;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+.sh.t-recharts {
+  --bg: #ffffff;
+  --radius: 2px;
+  --line: #ddd;
+  font-family: Arial, Helvetica, sans-serif;
+}

@@ -11,8 +11,13 @@
 - Kullanıcıdan bir şey gerekiyorsa (indirme, onay penceresi, giriş, BT'ye başvuru): **tek seferde tek kısa adım**
   ver; ekranda **ne göreceğini** ve **neye tıklayacağını** söyle; "tamam" deyince **kendin yeniden kontrol et**.
   Kullanıcı yapamıyorsa alternatifi sun ya da yapabileceğin kısmı sen yap.
-- Yönetici izni gerekebilecek her adımdan önce açıkça söyle: **"Bu adım yönetici onayı isteyebilir."**
-  Yönetici gerektirmeyen yol varsa önce onu öner.
+- Yönetici izni gerekebilecek her adımdan önce açıkça söyle: **"Bu adım srv (yönetici) hesabı ister."**
+  Yönetici gerektirmeyen yol varsa önce onu öner. Munin'in normal yolu (uv ya da python.org'un "yalnız kendim
+  için" kurulumu, Munin'in kendisi, `az login`) srv gerektirmez; srv gerekenler: "Install for all users",
+  winget/MSI ile makine geneline kurulum, Homebrew'un kendisini kurmak.
+- Hata alırsan ham hatayı kullanıcıya yansıtma: nedenini kendin bul, düzeltebiliyorsan düzelt, düzeltemiyorsan
+  tek cümleyle ne olduğunu ve önerdiğin çözümü söyle. Hata Munin'in kusuruysa kurulum bitince bir kez sor: "Bu
+  hatayı Munin'e bildirmek ister misin?" (evet derse aşağıdaki "Hata bildirmek" bölümü).
 - Kabuk bağımlılığı yok: komutları Python ile çalıştır. Şirket Windows'unda Git Bash araçları (`find`, `sort`,
   `timeout`, hatta `bash.exe`) **engellenebilir**; bu talimattaki hiçbir adım onlara dayanmaz.
 - Doğrulamadan "kuruldu / oldu" deme. En sonda yeni oturumda hatırlama testi yapılmadan başarı ilan etme.
@@ -31,6 +36,9 @@ Sırayla dene, ilk çalışanı al (her biri: `<komut> -c "import sys;print(sys.
 | macOS | `python3`, `/opt/homebrew/bin/python3`, `/usr/local/bin/python3`, `uv python find 3.12` |
 
 - Çıktıdaki **ilk satır** Python'un tam yoludur → bundan sonra `PY` budur. Hook'lar bu **mutlak yolla** yazılır.
+- `uv python find` komutunu **ev klasöründe** çalıştır: bir proje klasöründe çalışırsa o projenin `.venv`
+  Python'unu döndürür. Yol `.venv` ya da `venv` içeriyorsa kullanma. (Kurucu yine de sanal ortamı fark edip
+  asıl Python'la devam eder.)
 - Windows'ta `python` yazınca Microsoft Store açılıyorsa ya da yol `WindowsApps` içindeyse bu gerçek Python
   değildir; sayma.
 - Sürüm 3.10'dan küçükse (macOS'un yerleşik `python3`'ü genelde 3.9) yok say.
@@ -104,35 +112,43 @@ Masa başındaysa AskUserQuestion aracını kullanabilirsin; yoksa seçenekleri 
 **Her soruda varsayılan, en otomatik ve güvenli seçenektir;** kullanıcı "bilmiyorum / sen seç" derse onu al.
 Her seçeneği tek sade cümleyle açıkla. Bir seferde tek soru sor.
 
-1. **Adın ne?** (serbest metin) — "Sana nasıl hitap edeyim?"
-2. **Claude/yapay zekâ ile ne kadar çalışıyorsun?**
+Adını sorma; kullanıcıyla adıyla değil, doğal konuş (kurucu kayıtlar için yerel oturum adını kullanır).
+
+1. **Claude/yapay zekâ ile ne kadar çalışıyorsun?**
    A) Yeni başlıyorum — "her şeyi adım adım, terimsiz anlatırım" · B) Ara sıra — "kısa açıklama + komut" ·
    C) Her gün, teknik — "kısa ve teknik konuşurum". *(varsayılan: A)*
-3. **Rolün?** (birden fazla seçilebilir) A) Yönetici · B) Yazılımcı · C) DevOps · D) Veri bilimci ·
+2. **Rolün?** (birden fazla seçilebilir) A) Yönetici · B) Yazılımcı · C) DevOps · D) Veri bilimci ·
    E) Fabric / Power BI rapor geliştirici · F) Diğer (yaz). → `roles`: `yonetici, yazilimci, devops, veri, fabric, diger`
-4. **Ne iş yapıyorsun, bir cümleyle?** (serbest) — "Örnekleri ve önerileri buna göre seçerim."
-5. **Kayıtlar nerede dursun?** A) `~/munin` *(varsayılan)* — "kendi kullanıcı klasöründe, yalnız sende" ·
+3. **Ne iş yapıyorsun, bir cümleyle?** (serbest) — "Örnekleri ve önerileri buna göre seçerim."
+4. **Kayıtlar nerede dursun?** A) `~/munin` *(varsayılan)* — "kendi kullanıcı klasöründe, yalnız sende" ·
    B) Başka bir klasör (yaz). OneDrive/ağ klasörü de olur; boşluk ve Türkçe karakter sorun değil.
-6. **Eski Claude sohbetlerin Munin'e aktarılsın mı?**
+5. **Eski Claude sohbetlerin Munin'e aktarılsın mı?**
    A) Şimdi değil, sonra hatırlat *(varsayılan)* — "bir projede çalışırken uygun anda bir kez sorarım" ·
    B) Son 30 gün · C) Tümü · D) Hiç. B/C seçilirse kurulumdan sonra önce **önizleme** (proje başına oturum
    sayısı ve tahmini token) gösterilir, onay alınmadan aktarılmaz. Aktarma kullanıcının kendi Claude
    oturumunda yapılır; API anahtarı yok.
-6b. **ChatGPT / claude.ai seni zaten tanıyor mu? Ondan özet alalım mı?**
+5b. **ChatGPT / claude.ai seni zaten tanıyor mu? Ondan özet alalım mı?**
    A) Evet, kurulumdan sonra — "sana bir metin vereceğim, ChatGPT'ye ya da claude.ai'ye yapıştırırsın, cevabı
    bana geri yapıştırırsın; neyin kaydedileceğini sana gösterip onayınla yazarım" · B) Sonra *(varsayılan)* ·
    C) Hayır. → `about_import`: `now` | `later` | `no`. Kullanmadığı bir araçsa A'yı önerme.
-7. **Saatlik arka plan işi?** A) Kapalı *(varsayılan)* — "kayıtlar yine otomatik düşer; özetleri açık
-   oturumların işler" · B) Açık — "saatte bir, yalnız bekleyen oturum varsa, kendi Claude aboneliğinle
-   (`claude -p`) 1-3 oturumu özetler; Windows Görev Zamanlayıcı / macOS launchd; istediğin an kapatılır."
-   B için `claude` komutunun terminalde çalıştığını kontrol et.
-8. **Paketler** (role göre önerilenleri işaretli göster, kullanıcı açıp kapatabilir):
+6. **Saatlik arka plan işi?** A) Açık *(önerilen; `claude` komutu terminalde çalışıyorsa varsayılan)* —
+   "daha iyi deneyim için açmanı öneririm: saatte bir, yalnız işlenecek konuşma ya da görev varsa, kendi Claude
+   aboneliğinle (Haiku) 1-3 konuşmayı deftere işler; masaüstünde ya da klasörsüz açtığın sohbetler de
+   girer. İşlenecek konuşma ya da görev yoksa model çağrısı yok. Windows Görev Zamanlayıcı / macOS launchd; istediğin an
+   kapatılır." · B) Kapalı — "konuşmalar yalnız açık oturumlar fırsat buldukça işlenir; bir kısmı deftere
+   geç girer." A için `claude` komutunun terminalde çalıştığını kontrol et; çalışmıyorsa B.
+7. **Paketler** (role göre önerilenleri işaretli göster, kullanıcı açıp kapatabilir):
    - `fabric` — Fabric/Power BI ve veri bilimci: Fabric'e bağlanma, yükleme, modelleme + bağlantı kontrolü.
    - `pr-kontrol` — yazılımcı/DevOps: PR öncesi kısa kontrol listesi.
    - `guvenli-komut` — DevOps: `kubectl delete`, `terraform apply`, `DROP`, force push, main'e push gibi
      komutlardan önce onay sorar (model kullanmaz).
    - `yonetici` — yönetici: haftalık iş raporu, istenince toplantı notu.
+   - `rayfin` — isteğe bağlı, hiçbir role varsayılan değil: yalnız "Rayfin ile uygulama/pano yapacağım"
+     diyene işaretli göster. Rayfin rehberi + KU tasarım dili ve 23 kütüphanelik KU renkli katalog +
+     yaptığını ekiple paylaşma (katkı) skill'leri.
    - `llm-butce` — yalnız kullanıcı "LLM uygulaması geliştiriyorum" derse öner (tarif, kod yok).
+   - `klasor-duzeni` — isteğe bağlı, hiçbir role varsayılan değil: yalnız kullanıcı "projelerimi/klasörlerimi
+     düzenle" derse öner. Projeleri tek kökte toplar, worktree'leri `wt/` altına açar, merge olanı siler.
 
 Sorulardan sonra tek sade cümleyle bilgi ver (soru değil): "Munin her gün bir kez yeni sürüm var mı diye
 bakar, küçük güncellemeleri kendisi kurar ve sana söyler; istemezsen 'otomatik güncellemeyi kapat' demen
@@ -140,8 +156,8 @@ yeter." (kapatma: `munin ayarlar degistir auto_update=false`; internete hiç ç�
 
 Cevapları `~/.munin/kurulum-cevaplari.json` dosyasına yaz (bkz. `answers.example.json`):
 ```json
-{"name": "Ayşe", "level": "A", "roles": ["fabric"], "work": "satış raporları hazırlıyorum",
- "vault": "~/munin", "history": "later", "hourly": false, "packs": ["fabric"]}
+{"level": "A", "roles": ["fabric"], "work": "satış raporları hazırlıyorum",
+ "vault": "~/munin", "history": "later", "hourly": true, "packs": ["fabric"]}
 ```
 `history`: `later` | `30` | `all` | `none`. `packs` verilmezse role göre önerilenler kurulur.
 
@@ -149,7 +165,8 @@ Cevapları `~/.munin/kurulum-cevaplari.json` dosyasına yaz (bkz. `answers.examp
 
 `PY ~/.munin/kaynak/install.py --apply --answers ~/.munin/kurulum-cevaplari.json`
 
-- Çıkış 0: tamam. Çıkış 3: **çatışma** — kullanıcının daha önce değiştirdiği bir dosya ya da aynı adlı kendi
+- Çıkış 0: tamam. Çıktıdaki **"Munin nedir, nasıl çalışır"** bölümünü kullanıcıya olduğu gibi göster
+  (ilk kurulumda bir kez çıkar). Çıkış 3: **çatışma** — kullanıcının daha önce değiştirdiği bir dosya ya da aynı adlı kendi
   skill'i var. Çatışmalar yazmadan ÖNCE bulunur; **hiçbir şey yazılmamıştır.** Listeyi sade dille göster ve
   sor: (a) kendi değişikliğini geri alıp tekrar dene, (b) `--skip-conflicts` — çatışanları (aynı adlı skill
   klasörünün tamamını) atla, gerisini kur, (c) yalnız açık onayla `--force` — eskisi `~/.munin/backups`
@@ -168,12 +185,12 @@ Cevapları `~/.munin/kurulum-cevaplari.json` dosyasına yaz (bkz. `answers.examp
 Her ✗ satırı için 0. ilkeye göre düzelt ve doktoru tekrar çalıştır. Geçmiş aktarımı (B/C) seçildiyse şimdi
 önizle: `PY ~/.munin/engine/munin_cli.py gecmis --onizle --days 30` (ya da `--tum`) → tabloyu göster → onay
 gelirse `gecmis --days 30` (ya da `--tum`). Kuyruğu işlemek için `munin` skill'i ("Bekleyen oturum") kullanılır.
-6b'de A seçildiyse şimdi `hakkimda-aktar` skill'ini izle (metni ver, cevabı al, listeyi göster, onayla yaz).
+5b'de A seçildiyse şimdi `hakkimda-aktar` skill'ini izle (metni ver, cevabı al, listeyi göster, onayla yaz).
 
 ## 8. Hatırlama testi (zorunlu)
 
-Kullanıcıya söyle: **"Claude'u kapatıp yeni bir oturum aç ve şunu yaz: `munin, ben kimim?`"**
-Beklenen: adını, seviyesini ve rolünü söylemesi; oturum başında `[Munin] <ad> · proje=...` satırının görünmesi.
+Kullanıcıya söyle: **"Claude'u kapatıp yeni bir oturum aç ve şunu yaz: `munin, beni tanıyor musun?`"**
+Beklenen: seviyesini, rolünü ve işini söylemesi; oturum başında `[Munin] ... · proje=...` satırının görünmesi.
 Kullanıcı bunu doğrulamadan "kurulum tamam" deme. Görünmüyorsa **Sorun giderme → Hook çalışmıyor**.
 
 Kullanıcıya en sonda tek paragrafta anlat: "Artık bir şey yapman gerekmiyor. Konuşmaların kendiliğinden
@@ -209,14 +226,34 @@ genelde izinlidir; uv ile inenler bazen engellenir — bu durumda B seçeneği).
 Denetimi" bildirimi çıktıysa kapatmaya **çalışma**; BT'ye "Python 3.12'nin çalışmasına izin verilmesi"
 talebini ilet (hazır cümleyi sen yaz). (3) Doktor bu durumu "python çalışıyor mu: izin reddedildi" diye gösterir.
 
+**Hook ya da `munin` komutu "Python bulunamadı / The system cannot find the file" diyor.** Munin'in kayıtlı
+Python'u silinmiş (ör. uv ile kurulan Python kaldırıldı ya da bağlandığı proje `.venv`'i silindi). Kayıtlar
+kaybolmadı. 1. adımla çalışan bir Python bul ve `PY ~/.munin/kaynak/install.py --apply --from-config`
+çalıştır; hook'lar yeni yolla yazılır. Sonra `munin doktor`.
+
 **Hook çalışmıyor (yeni oturumda [Munin] satırı yok).** (1) `munin doktor` çalıştır; "hook'lar" satırına bak.
 (2) Satır yoksa kurucuyu tekrar çalıştır (`--apply --answers ...`). (3) "izin reddedildi" ise yukarıdaki
 bölüm. (4) Claude'u tamamen kapatıp aç (masaüstü uygulamasında sistem tepsisinden de çık). Hook'lar kabuk
 kullanmaz; Git Bash engeli onları etkilemez.
 
-**az login başarısız (fabric).** `munin fabric` çıktısındaki "Sonraki" satırını uygula. Tarayıcı açılmıyorsa
-`az login --use-device-code`: ekranda çıkan kodu https://microsoft.com/devicelogin adresine gir, şirket
-hesabınla giriş yap. "Onay gerekli (AADSTS65001)" ise BT/Fabric yöneticisine sor; kullanıcı düzeltemez.
+**az login başarısız (fabric).** `munin fabric` çıktısındaki "Sonraki" satırını uygula. Giriş komutu
+`az login --allow-no-subscriptions` (Fabric kullanıcılarının çoğunda Azure aboneliği yok; bayraksız komut
+"No subscriptions found" ile biter). Windows'ta hesap seçme penceresi açılır, çoğu zaman başka pencerelerin
+arkasında kalır: görev çubuğuna bak. Pencere hiç gelmezse `az config set core.enable_broker_on_windows=false`
+çalıştır ve aynı komutu tekrar dene; bu kez tarayıcı açılır.
+**`--use-device-code` KULLANMA:** KU'da Conditional Access cihaz kodu girişini engelliyor; şifre doğru olsa da
+"You don't have access to this" ekranı çıkar (2026-12-10'da bir kurulumda görüldü, etkileşimli girişle çözüldü).
+Etkileşimli giriş de aynı ekrana düşerse bilgisayar kurumsal/uyumlu cihaz değildir: "More details"teki hata
+kodu ve Correlation ID ile BT destek hattına yaz. "Onay gerekli (AADSTS65001)" ise BT/Fabric yöneticisine
+sor; kullanıcı düzeltemez.
 
 **settings.json bozuk.** Kurucu dokunmadan durur. `~/.munin/backups/<zaman>/settings.json` son sağlam kopyadır;
 kullanıcıya göstererek geri koy.
+
+## Hata bildirmek
+
+Kullanıcı "evet, bildir" derse: başlık kısa belirti; gövde Munin sürümü, işletim sistemi, hangi adım, hatanın
+ilk birkaç satırı, ne denendi. Konuşma metni, dosya yolu, kullanıcı adı, ad, e-posta, kurum bilgisi koyma.
+Metni bir dosyaya yaz, `PY engine/privacy.py --paths <dosya>` ile tara (bulgu varsa düzelt). `gh auth status`
+çalışıyorsa `gh issue create -R emirdegirmenci/munin --label bug --title "..." --body-file <dosya>`; yoksa metni
+kullanıcıya ver ve https://github.com/emirdegirmenci/munin/issues/new adresine yapıştırmasını söyle.

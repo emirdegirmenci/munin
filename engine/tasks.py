@@ -245,6 +245,9 @@ def parse_codex(lines, sid, cur: "Turn|None", meta: dict):
         if typ == "session_meta":
             meta["sid"] = p.get("id") or p.get("session_id") or meta.get("sid")
             meta["cwd"] = p.get("cwd") or meta.get("cwd", "")
+            # `codex exec` (betik/ajan cagrisi): kullanicinin istegi degil, kayda girmez.
+            if p.get("source") == "exec" or p.get("originator") == "codex_exec":
+                meta["internal"] = True
             continue
         if typ == "turn_context" and p.get("cwd") and not meta.get("cwd"):
             meta["cwd"] = p["cwd"]
@@ -346,6 +349,41 @@ def sync_file(vault, con, path: Path, agent: str, from_end_if_old: bool = False)
                 " cur_prompt=excluded.cur_prompt, head=excluded.head",
                 (key, new_offset, sid, agent, cur.id if cur else None, _head_sig(path, new_offset)))
     con.commit()
+    return n
+
+
+def mark_codex_exec_internal(vault, con) -> int:
+    """Bir kerelik: duzeltmeden once aktarilmis `codex exec` oturumlari ic oturum olur, acik
+    mesajlari kapanir (saatlik doldurma onlardan gorev yazmasin). Senkron yalniz yeni satirlari
+    okudugu icin ilk satirdaki isaret bu oturumlarda bir daha gorulmez. -> duzeltilen oturum."""
+    if mdb.meta_get(con, "codex_exec_internal_v1"):
+        return 0
+    n, retry = 0, 0
+    for s in con.execute("SELECT * FROM sessions WHERE agent='codex' AND internal=0").fetchall():
+        try:
+            with open(s["transcript"], encoding="utf-8", errors="replace") as f:
+                first = json.loads(f.readline() or "{}")
+        except FileNotFoundError:
+            continue                    # dokum silinmis: bir daha okunamaz
+        except ValueError:
+            continue                    # ilk satir bozuk: session_meta degil
+        except OSError:
+            retry += 1                  # kilitli/gecici hata: sonraki saat tekrar dene
+            continue
+        p = first.get("payload") if isinstance(first, dict) else None
+        p = p if isinstance(p, dict) else {}
+        if not (p.get("source") == "exec" or p.get("originator") == "codex_exec"):
+            continue
+        mdb.emit(vault, con, {"t": "session", "internal": True, **{k: s[k] for k in (
+            "sid", "agent", "project", "cwd", "transcript", "first_ts", "last_ts")}}, commit=False)
+        ids = [r[0] for r in con.execute("SELECT id FROM prompts WHERE sid=? AND task_id IS NULL", (s["sid"],))]
+        if ids:
+            mdb.emit(vault, con, {"t": "cover", "task_id": "skip:ic", "prompt_ids": ids}, commit=False)
+        n += 1
+    if not retry:
+        mdb.emit(vault, con, {"t": "meta", "k": "codex_exec_internal_v1", "v": str(n)})
+    con.commit()
+    log(vault, "tasks", f"codex exec oturumlari ic olarak isaretlendi: {n}")
     return n
 
 

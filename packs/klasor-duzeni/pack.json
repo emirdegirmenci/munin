@@ -1,0 +1,10 @@
+{
+  "name": "klasor-duzeni",
+  "title": "Klasör düzeni",
+  "summary": "Projeleri tek kök klasörde tutar: yeni proje ve worktree'yi doğru yere açar, klasör dizinini güncel tutar, PR'ı merge olan worktree'yi siler; düzen isteyene envanter çıkarıp öneri yapar.",
+  "roles": [],
+  "suggest_only": true,
+  "skills": ["skills/klasor-duzeni"],
+  "hooks": [],
+  "rules": ["rules/klasor-duzeni.md"]
+}

@@ -19,7 +19,8 @@ Kurulum birkaç kısa soru sorar, eksik bağımlılıkları adım adım tamamlat
 - **Kişiselleştirme:** kullanıcının seviyesine ve rolüne göre konuşur. Tekrarlanan işler için hatırlatıcı
   ya da skill önerir.
 - **Bakım:** büyüyen dosyalar kayıp olmadan arşivlenir.
-- **Paketler:** Microsoft Fabric / Power BI, PR kontrolü, güvenli komut onayı, yönetici raporları.
+- **Paketler:** Microsoft Fabric / Power BI, PR kontrolü, güvenli komut onayı, yönetici raporları ve isteğe
+  bağlı Rayfin paketi (Fabric uygulaması, KU tasarım dili ve kütüphane kataloğu, ekiple paylaşma).
 - **Diğer asistanlar:** vault içindeki `AGENTS.md` sayesinde Codex gibi araçlar da Munin'i okuyabilir.
 
 ## Güncelleme

@@ -1,0 +1,68 @@
+/*
+ * KU belirteçleri: CSS değişkenleri + Tailwind v4 @theme. Tailwind girişinden SONRA içe aktarın:
+ *   @import 'tailwindcss';
+ *   @import './ku-tema/tailwind.css';
+ * Sınıflar: bg-ku-red, text-ku-ink, border-ku-line, fill-ku-1 … fill-ku-7, bg-ku-seq-1 … -7.
+ * Tremor özel renk adları (kublue, kuteal, …) ve Konsta birincil rengi (--color-brand-primary) de burada.
+ */
+:root {
+  --ku-red: #a6192e;
+  --ku-red-deep: #7e1022;
+  --ku-red-tint: #f6e3e6;
+  --ku-ink: #201f2b;
+  --ku-mute: #6b6a78;
+  --ku-line: #dcdce3;
+  --ku-grid: #ececf0;
+  --ku-mist: #f7f7f9;
+  --ku-gold: #83754e;
+  --ku-na: #b5b5c3;
+  --ku-1: #1b64be;
+  --ku-2: #1bc5bd;
+  --ku-3: #f2a600;
+  --ku-4: #6a4ce2;
+  --ku-5: #a6192e;
+  --ku-6: #83754e;
+  --ku-7: #0e3d7e;
+  --ku-font: 'Segoe UI', -apple-system, 'SF Pro Text', Calibri, Arial, sans-serif;
+}
+
+@theme {
+  --color-ku-red: #a6192e;
+  --color-ku-red-deep: #7e1022;
+  --color-ku-red-tint: #f6e3e6;
+  --color-ku-ink: #201f2b;
+  --color-ku-mute: #6b6a78;
+  --color-ku-line: #dcdce3;
+  --color-ku-grid: #ececf0;
+  --color-ku-mist: #f7f7f9;
+  --color-ku-gold: #83754e;
+  --color-ku-na: #b5b5c3;
+  --color-ku-1: #1b64be;
+  --color-ku-2: #1bc5bd;
+  --color-ku-3: #f2a600;
+  --color-ku-4: #6a4ce2;
+  --color-ku-5: #a6192e;
+  --color-ku-6: #83754e;
+  --color-ku-7: #0e3d7e;
+  --color-ku-seq-1: #cce3fd;
+  --color-ku-seq-2: #9dc8f7;
+  --color-ku-seq-3: #6aabf1;
+  --color-ku-seq-4: #338ced;
+  --color-ku-seq-5: #2370cd;
+  --color-ku-seq-6: #1757ac;
+  --color-ku-seq-7: #0e3d7e;
+  --color-ku-good: #2e8540;
+  --color-ku-warn: #f2a600;
+  --color-ku-critical: #a6192e;
+  /* Tremor özel renk adları */
+  --color-kublue: #1b64be;
+  --color-kuteal: #1bc5bd;
+  --color-kuamber: #f2a600;
+  --color-kuviolet: #6a4ce2;
+  --color-kured: #a6192e;
+  --color-kugold: #83754e;
+  --color-kunavy: #0e3d7e;
+  /* Konsta birincil rengi */
+  --color-brand-primary: #a6192e;
+  --font-ku: 'Segoe UI', -apple-system, 'SF Pro Text', Calibri, Arial, sans-serif;
+}

@@ -8,6 +8,8 @@ Amac: ayni dosyalar sonsuza kadar buyumesin, oturuma giden metin kucuk kalsin.
   3. gun notlari ve gorev gorunumleri: 60 gunden eski gun dosyalari aylik arsive birlesir.
   4. dersler: neredeyse ayni dersler tekillesir (eskisi `supersede`), celiski adaylari raporlanir.
   5. gunluk dosyasi (munin.log) ve kuyruk dosyasi kirpilir.
+  5b. kirik link: notes/ icindeki hedefi olmayan [[wikilink]] / goreli .md linkleri
+      memory/reviews/kirik-linkler.md'ye raporlanir (duzeltmez; notes/memory-archive taranmaz).
   6. paket onerisi: son gorevlerde bir paketin konusu geciyorsa bir kez onerilir.
   7. surum: gunde en fazla bir kez son surume bakar (3 sn); ayni ana surumse kendiliginden gunceller,
      olmazsa geri alir ve oturum basinda bir kez soyler (updater.auto; auto_check/auto_update ayarlari).
@@ -16,6 +18,7 @@ Tetik: SessionStart (gunde en fazla bir kez, arka planda), saatlik is, doktor, `
 
 import argparse
 import datetime
+import time
 import json
 import os
 import re
@@ -44,6 +47,7 @@ LESSON_DUP = 0.8          # kelime benzerligi (Jaccard) >= bu: ayni ders
 LESSON_CONFLICT = 0.45    # bu kadar benzer + biri olumsuz digeri degil: celiski adayi
 NEG = re.compile(r"\b(degil|yapma|etme|kullanma|asla|hicbir|yasak|never|not|dont|don't|avoid|no)\b")
 PACK_HINTS = {
+    "rayfin": re.compile(r"\b(rayfin|fabric apps?|app ?backend|fabric data app)\b", re.I),
     "fabric": re.compile(r"\b(fabric|power ?bi|dax|lakehouse|onelake|warehouse|semantic model)\b", re.I),
     "pr-kontrol": re.compile(r"\b(pull request|gh pr|code review|pr ac|pr'?i)\b", re.I),
     "guvenli-komut": re.compile(r"\b(kubectl|helm|terraform|prod(uction)? (db|ortam))\b", re.I),
@@ -246,6 +250,11 @@ def compact_queue(vault: Path, today: datetime.date = None) -> int:
     except (OSError, ValueError):
         return 0
     n = 0
+    stale_red = time.time() - 7 * 86400            # bosta taramanin reddi: 3 gunluk pencerenin cok disi
+    for sid in [s for s, v in q.items() if v.get("status") == "red"
+                and float(v.get("done_mtime") or 0) < stale_red]:
+        del q[sid]
+        n += 1
     for sid, v in q.items():
         if v.get("status") not in ("done", "skip") or "transcript" not in v:
             continue
@@ -254,13 +263,54 @@ def compact_queue(vault: Path, today: datetime.date = None) -> int:
         except ValueError:
             continue
         if (today - done).days > QUEUE_KEEP_DAYS:
-            q[sid] = {k: v[k] for k in ("status", "done_events", "done_at", "project") if k in v}
+            q[sid] = {k: v[k] for k in ("status", "done_events", "done_at", "done_mtime", "project") if k in v}
             n += 1
     if n:
         tmp = p.with_suffix(".tmp")
         tmp.write_text(json.dumps(q, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
         os.replace(tmp, p)
     return n
+
+
+# --- 5b. kirik link -----------------------------------------------------------------------------
+WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
+MDLINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+CODE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
+
+
+def link_lint(vault: Path, write: bool = True) -> dict:
+    """notes/ altindaki kirik [[wikilink]] ve goreli .md linklerini raporlar. Silmez, duzeltmez.
+    notes/memory-archive donmus arsivdir, taranmaz."""
+    vault = Path(vault)
+    files = [p for d in ("notes", "memory") for p in (vault / d).rglob("*.md")]
+    names = {p.stem.lower() for p in files}
+    paths = {p.relative_to(vault).with_suffix("").as_posix().lower() for p in files}
+    broken = []
+    for p in sorted((vault / "notes").rglob("*.md")):
+        if "memory-archive" in p.relative_to(vault).parts:
+            continue
+        try:
+            text = CODE.sub("", p.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+        rel = p.relative_to(vault).as_posix()
+        for m in WIKILINK.finditer(text):
+            t = m.group(1).strip().removesuffix(".md").lower()
+            if t not in names and t not in paths:
+                broken.append((rel, f"[[{m.group(1).strip()}]]"))
+        for m in MDLINK.finditer(text):
+            t = m.group(1).split("#")[0]
+            if not t or "://" in t or t.startswith("mailto:") or not t.lower().endswith(".md"):
+                continue
+            if not (p.parent / t).exists():
+                broken.append((rel, t))
+    if write:
+        rows = [f"- `{f}` -> `{t}`" for f, t in broken]
+        write_derived(vault / "memory/reviews/kirik-linkler.md", "Kirik linkler",
+                      ("notes/ icindeki hedefi olmayan [[wikilink]] ve goreli .md linkleri (maintain.py).\n"
+                       "Duzeltmek ya da hedef notu yazmak kullanicinin karari; betik dokunmaz.\n\n"
+                       + ("\n".join(rows) if rows else "Kirik link yok.\n")))
+    return {"kirik": len(broken)}
 
 
 # --- 6. paket onerisi ---------------------------------------------------------------------------
@@ -279,12 +329,13 @@ def suggest_pack(vault: Path, cfg: dict = None, texts=None) -> str:
             if mdb.db_path(vault).is_file():
                 con = mdb.connect(vault)
                 since = (datetime.datetime.now() - datetime.timedelta(days=7)).isoformat()
-                texts = [r[0] for r in con.execute("SELECT text FROM prompts WHERE ts>=? LIMIT 500",
+                texts = [r[0] for r in con.execute("SELECT p.text FROM prompts p JOIN sessions s ON s.sid=p.sid"
+                                                   " WHERE p.ts>=? AND s.internal=0 LIMIT 500",
                                                    (since,))]
                 mdb.close_all()
         except Exception:
             texts = []
-    blob = "\n".join(t[:2000] for t in texts)
+    blob = _fold("\n".join(t[:2000] for t in texts))
     for pack, rx in PACK_HINTS.items():
         if pack in have:
             continue
@@ -322,6 +373,10 @@ def run(vault: Path, render: bool = True, update_check: bool = True) -> dict:
     out["log_kirpildi"] = trim_log(vault)
     out["kuyruk_sikisti"] = compact_queue(vault)
     out["paket_onerisi"] = suggest_pack(vault)
+    try:
+        out["kirik_link"] = link_lint(vault)["kirik"]
+    except Exception as e:  # bakim asla patlamasin
+        out["kirik_link"] = f"hata: {e!r}"[:80]
     try:
         import munin_profile
         out["kisisel_oneri"] = (munin_profile.refresh_proposal(vault) or {}).get("id", "")

@@ -308,13 +308,19 @@ def section(text: str, version) -> str:
 
 
 def bullets(text: str, n: int = 3) -> list:
-    out = []
+    """Ilk n madde; girintili devam satirlari maddeye eklenir (1.1.1: bildirim cumle ortasinda kesiliyordu)."""
+    out, cont = [], False
     for ln in (text or "").splitlines():
         if ln.startswith("- "):
-            out.append(ln[2:].strip())
             if len(out) >= n:
                 break
-    return out
+            out.append(ln[2:].strip())
+            cont = True
+        elif cont and ln.startswith("  ") and ln.strip() and not re.match(r"\s*(?:[-*+]|\d+[.)])\s", ln):
+            out[-1] += " " + ln.strip()               # ayni maddenin devam satiri (alt liste degil)
+        else:
+            cont = False                              # bos satir, baslik ya da alt liste: madde bitti
+    return out[:n]
 
 
 # --- kilit ---------------------------------------------------------------------------------------
@@ -955,7 +961,9 @@ def _days_since(day) -> int:
 
 
 def _fit(head: str, items: list, tail: str, limit: int = NOTICE_MAX) -> str:
-    items = list(items)
+    """Maddeleri '; ' ile birlestir; madde sonundaki nokta atilir (tail zaten '.' ile baslar).
+    Sigmazsa sondan madde dusulur; tek madde kalirsa KELIME sinirinda kesilir (1.1.1)."""
+    items = [str(x).strip().rstrip(".;").rstrip() for x in items if str(x).strip()]
     while True:
         text = head + ("; ".join(items) if items else "") + tail
         if len(text) <= limit or not items:
@@ -963,9 +971,12 @@ def _fit(head: str, items: list, tail: str, limit: int = NOTICE_MAX) -> str:
         if len(items) > 1:
             items.pop()
         else:
-            room = limit - len(head) - len(tail) - 1
-            items = [items[0][:max(room, 10)] + "…"]
-            text = head + items[0] + tail
+            room = max(limit - len(head) - len(tail) - 1, 10)
+            cut = items[0][:room]
+            m = list(re.finditer(r"\s", cut.rstrip()))     # bosluk ya da sekme: kelime siniri
+            if m and m[-1].start() > 0:
+                cut = cut[:m[-1].start()]
+            text = head + cut.rstrip(" \t,;:") + "…" + tail
             return text[:limit]
 
 
@@ -981,12 +992,13 @@ def session_hint(vault: Path, today: str = None) -> str:
         set_notice(vault, {})
         return " Kullanıcıya bir kez söyle: " + _fit(f"Munin {ver} sürümüne güncellendi. Yenilikler: ",
                                                      n.get("bullets") or ["iyileştirmeler"],
-                                                     ". Ayrıntı: munin yenilikler")
+                                                     ". Sağlık kontrolünden geçti. Ayrıntı: munin yenilikler")
     if kind == "failed":
         set_notice(vault, {})
         reason = str(n.get("reason") or "bilinmeyen neden")[:160]
-        return (f" Munin {ver} sürümüne güncellenemedi ({reason}); uygun anda kullanıcıya sor: "
-                "'munin güncelle' ile birlikte bakalım mı?")
+        return (f" Munin {ver} sürümüne güncellenemedi ({reason}); önceki sürüm çalışıyor. Ham hatayı "
+                "kullanıcıya yansıtma: uygun anda `munin doktor` çalıştır, düzeltebildiğini düzelt, sonra "
+                "kullanıcıya tek cümleyle 'munin güncelle' ile tekrar deneyelim mi diye sor.")
     if kind in ("major", "available"):
         if not newer(ver, installed_version()):
             set_notice(vault, {})

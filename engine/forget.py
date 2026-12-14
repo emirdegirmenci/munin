@@ -20,7 +20,7 @@ def matches(vault: Path, query: str, ids, k: int):
     recs = {r.get("id"): r for r in load_ledger(vault)}
     if ids:
         return [recs[i] for i in ids if i in recs]
-    hits = retrieve.search(vault, query, k, ledger_only=True) if query else []
+    hits = retrieve.search(vault, query, k, ledger_only=True, recency=False) if query else []
     return [recs[h["id"]] for h in hits if h["id"] in recs]
 
 
