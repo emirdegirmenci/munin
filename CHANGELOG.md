@@ -6,7 +6,21 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14
+
+### Özet
+- Rayfin paketi yayından önce kişisel veri, sır ve LLM kurallarını denetler; bulgu varsa yayın durur
+- LLM kullanan Rayfin uygulamalarında anahtar Fabric secret'ta durur, bütçe ve günlük sınır uygulanır, her çağrı kayda geçer
+- Bakım artık notlardaki kırık bağlantıları bir rapora yazar, hiçbir şeyi silmez
+
 ### Eklenenler
+- `rayfin` paketi: yayın kontrolü (`rayfin-uygulama/scripts/rayfin_yayin_kontrol.py`). PreToolUse hook olarak yalnız
+  `rayfin up` komut olarak çalıştırılınca devreye girer (tırnak içindeki metinler sayılmaz); yayına giden kaynaklarda
+  e-posta, TC kimlik no, telefon, kişi kimliği alanları, API anahtarı, parola ve `VITE_` ile ön yüze giden sır arar.
+  Taze derleme varsa `public/` altından yalnız pakete giren dosyaları sayar. Bulgu varsa yayını durdurur; gerekçeli
+  istisna `.yayin-kontrol-izin.json`. Elle: `python <skill>/scripts/rayfin_yayin_kontrol.py <uygulama>`.
+- `rayfin-uygulama` skill'i: "Yayın öncesi kontrol (SDLC)" bölümü ve LLM kullanan her uygulama için zorunlu kural
+  (anahtar yalnız Fabric secret, aylık bütçe + kişi başı günlük sınır, her çağrı kayıt tablosuna).
 - Bakım (`maintain.py`) artık `notes/` içindeki kırık `[[wikilink]]` ve göreli `.md` linklerini `memory/reviews/kirik-linkler.md`'ye yazar; hiçbir şeyi silmez ya da düzeltmez, `notes/memory-archive` taranmaz.
 
 ## [1.3.0] - 2026-12-11

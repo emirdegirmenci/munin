@@ -57,6 +57,20 @@ Yıkıcı şema değişikliği (tablo/kolon silme) `--force` ister: veri silinir
 - Kayıt tablolarına istemciye `create` izni verme; yazmayı fonksiyon yapsın (kim, ne zaman, ne).
 - Paylaşım: workspace erişimi olmayanlara bağlantı paylaşımı mümkün; kimin göreceğini kullanıcıya sor.
 
+## 4a. Yayın öncesi kontrol (SDLC, zorunlu; 2026-12-14)
+`rayfin up` (tam yayın, `staticapp deploy`, `functions deploy` dahil) **kontrolden geçmeden çalıştırılmaz**.
+- Kontrol: `python <bu skill>/scripts/rayfin_yayin_kontrol.py <uygulama klasörü>` → "Temiz" yazmalı.
+  Ekip Munin'inde `rayfin` paketi kuruluysa aynı betik PreToolUse hook olarak `rayfin up` komutunu kendiliğinden
+  durdurur; hook yoksa elle çalıştır, sonucu yayın notuna yaz.
+- Neye bakar: yayına giden kaynaklar (`src/`, `public/`, `rayfin/functions/src/`, `rayfin.yml`, `.env*`).
+  Kişisel veri (e-posta, TC kimlik no, telefon, kişi kimliği alanları: PersonNo, EmplId, öğrenci no…), sır (API
+  anahtarı, parola, `VITE_` ile ön yüze giden anahtar) ve LLM kuralı (aşağıda 6).
+- Bulgu varsa yayın yok: kaynağı düzelt. Gerçekten gerekli ve kişisel olmayan bir değer ise (kurumsal rol adresi
+  gibi) uygulama kökünde `.yayin-kontrol-izin.json` ile **gerekçeli** istisna ekle; istisna da incelemeye girer.
+- Yetki listesindeki e-postalar yalnız `rayfin/data/*.ts` politikasında durur (sunucuda uygulanır). Ön yüzde
+  "kim görsün" listesi gerekiyorsa e-postanın SHA-256 özeti tutulur, düz e-posta pakete girmez.
+- Yayından sonra: canlıda bir kez açıp dene, kayıt tablolarından doğrula (bkz. 7).
+
 ## 5. Veri yerleşimi ve maliyet → reference/maliyet.md
 - Değişmeyen/az değişen analiz verisini uygulamanın içine gömmek (derleme anında JSON) kapasite yükünü
   neredeyse sıfırlar: sayfa gezme ve filtre veritabanına gitmez. SQL'i yalnız yazma ve canlı veri için kullan.
@@ -66,11 +80,20 @@ Yıkıcı şema değişikliği (tablo/kolon silme) `--force` ister: veri silinir
   gönder (boşta veritabanını uyandırma).
 
 ## 6. LLM asistanı eklemek → reference/llm-asistan.md
+**Zorunlu kural (2026-12-14): Gemini ya da başka bir LLM API anahtarı kullanan her uygulama** —
+- anahtarı yalnız **Fabric secret**'tan okur (`rayfin secret set`, fonksiyonda `ctx.Secrets.X`); ön yüz modeli
+  doğrudan çağırmaz, anahtar `.env`/`VITE_`/kod/komut satırında durmaz;
+- **aylık bütçe** ve **kişi başı günlük soru sınırı** uygular (sunucuda, model çağrılmadan önce; varsayılanlar
+  yönetim ekranından değiştirilebilir);
+- **her çağrıyı loglar**: kim, ne zaman, soru, yanıt, token, maliyet, durum — uygulama kimliğiyle SQL INSERT,
+  kullanıcıların tabloya yazma izni yok; okuma yalnız yetkililere.
+Hazır uygulama: Gensek / Derslik panolarındaki `rayfin/functions/src/asistan/cekirdek.ts` (Mail ve Duyuru'dan türetildi). Yayın kontrolü (4a) bu üçünü denetler.
 Araçlı (function calling) model, anahtar sunucuda, soru başı maliyet kaydı, aylık bütçe + kişi başı günlük
 sınır (yönetim ekranından), kullanıcıya teknik hata gösterme, prompt injection korumaları, doğruluk ve
 güvenlik test betikleri. Ucuz modeli kalite testi yapmadan seçme.
 
 ## 7. "Hazır" demeden önce
+- Yayın kontrolü (4a) temiz.
 - `tsc --noEmit`, testler, yayın; sonra canlı uygulamada her düğmeyi dene, sonucu veritabanından doğrula.
 - Yetkisiz kullanıcıyla yönetim sekmesinin görünmediğini, doğrudan URL'nin yönlendirdiğini kontrol et.
 - LLM varsa: doğruluk testi (bilinen cevaplı sorular) + güvenlik testi geçmeden yayınlama.
