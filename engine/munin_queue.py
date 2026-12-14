@@ -40,6 +40,9 @@ from common import (BOARD_KINDS, DONE_STATUSES, board_state, claude_conversation
 HOME = Path.home()
 PROJECTS_DIR = HOME / ".claude" / "projects"
 MIN_USER_TURNS = 3
+# Az soru tek basina "kayda degmez" demek degil: tek mesajla baslayip uzun inceleme yapilan
+# oturumlar (olay analizi, alarm incelemesi) en degerlileri. Asistan bu kadar metin yazdiysa al.
+MIN_SHORT_ASSISTANT_CHARS = 1500
 PART_CHARS = 14000
 SIGNAL = re.compile(r"\b(git (commit|push|tag|merge)|gh (pr|release|issue) "
                     r"(create|merge|close|edit)|release|deploy|board\.py)\b")
@@ -238,12 +241,19 @@ def _inside(cwd: str, vault: Path) -> bool:
         return False
 
 
+def too_short(meta: dict, events) -> bool:
+    """Kayda degmeyecek kadar kisa mi: az soru VE asistan da neredeyse hic yazmamis."""
+    if meta["user_turns"] >= MIN_USER_TURNS:
+        return False
+    return sum(len(t) for _ts, role, t in events if role == "assistant") < MIN_SHORT_ASSISTANT_CHARS
+
+
 def enqueue(vault: Path, q: dict, sid: str, path: Path, src: str, allow_old: bool = False,
             strict: bool = False) -> str:
     """allow_old=True yalniz kullanicinin acik gecmis aktarimi (backfill) icin.
     strict=True (bosta tarama): baslangic zamani belirsiz oturum kurulum oncesi sayilir (fail-closed)."""
     meta, events = parse(path)
-    if meta["user_turns"] < MIN_USER_TURNS:
+    if too_short(meta, events):
         return "kisa"
     if strict and not allow_old:
         try:                                  # bos ya da cozulemeyen baslangic: fail-closed
@@ -406,7 +416,7 @@ def cmd_backfill(vault, a):
             continue
         if a.dry_run:
             meta, events = parse(p)
-            if meta["user_turns"] < MIN_USER_TURNS or (meta["cwd"] and _inside(meta["cwd"], vault)):
+            if too_short(meta, events) or (meta["cwd"] and _inside(meta["cwd"], vault)):
                 continue
             if q.get(p.stem, {}).get("status") in ("done", "skip"):
                 continue
