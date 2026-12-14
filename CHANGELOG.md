@@ -6,8 +6,29 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14
+
+### Özet
+- Rayfin paketi yayından önce kişisel veri, sır ve LLM kurallarını denetler; bulgu varsa yayın durur
+- LLM kullanan Rayfin uygulamalarında anahtar Fabric secret'ta durur, bütçe ve günlük sınır uygulanır, her çağrı kayda geçer
+- Oturum kuyruğu artık tek soruyla başlayıp uzun inceleme yapılan oturumları da kayda alır
+
 ### Eklenenler
+- `rayfin` paketi: yayın kontrolü (`rayfin-uygulama/scripts/rayfin_yayin_kontrol.py`). PreToolUse hook olarak yalnız
+  `rayfin up` gerçekten çalıştırılınca devreye girer (npx/pnpm/yarn/bunx, `npm run <script>`, `bash -c`/`pwsh -Command`,
+  `cd` zinciri dahil; tırnak, heredoc ve here-string içindeki metin sayılmaz). Yayına giden kaynaklarda e-posta, TC kimlik
+  no, telefon, kişi kimliği alanları, API anahtarı, parola ve `VITE_` ile ön yüze giden sır arar; LLM kullanan
+  uygulamada Fabric secret + bütçe + kayıt şartını denetler. Taze derleme varsa `public/`'ten yalnız pakete giren
+  dosyaları sayar. Bulgu varsa yayını durdurur; gerekçeli istisna (`.yayin-kontrol-izin.json`) kullanılırsa sorar.
+  stdin'i en çok 3 sn bekler; diğer komutlarda ~0,1 sn. Elle: `python <skill>/scripts/rayfin_yayin_kontrol.py <uygulama>`.
+- `rayfin-uygulama` skill'i: "Yayın öncesi kontrol (SDLC)" bölümü ve LLM kullanan her uygulama için zorunlu kural
+  (anahtar yalnız Fabric secret, aylık bütçe + kişi başı günlük sınır, her çağrı kayıt tablosuna).
 - Bakım (`maintain.py`) artık `notes/` içindeki kırık `[[wikilink]]` ve göreli `.md` linklerini `memory/reviews/kirik-linkler.md`'ye yazar; hiçbir şeyi silmez ya da düzeltmez, `notes/memory-archive` taranmaz.
+
+### Düzeltilenler
+- Oturum kuyruğu 3'ten az soru içeren oturumları hiç almıyordu; tek mesajla başlayıp uzun inceleme
+  yapılan oturumlar (alarm/olay analizi) kayda geçmiyordu. Artık az soru olsa da asistan en az 1500
+  karakter yazdıysa oturum kuyruğa alınır (`backfill` ve oturum sonu aynı kuralı kullanır).
 
 ## [1.3.0] - 2026-12-11
 
