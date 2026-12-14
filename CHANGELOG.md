@@ -15,10 +15,12 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 
 ### Eklenenler
 - `rayfin` paketi: yayın kontrolü (`rayfin-uygulama/scripts/rayfin_yayin_kontrol.py`). PreToolUse hook olarak yalnız
-  `rayfin up` komut olarak çalıştırılınca devreye girer (tırnak içindeki metinler sayılmaz); yayına giden kaynaklarda
-  e-posta, TC kimlik no, telefon, kişi kimliği alanları, API anahtarı, parola ve `VITE_` ile ön yüze giden sır arar.
-  Taze derleme varsa `public/` altından yalnız pakete giren dosyaları sayar. Bulgu varsa yayını durdurur; gerekçeli
-  istisna `.yayin-kontrol-izin.json`. Elle: `python <skill>/scripts/rayfin_yayin_kontrol.py <uygulama>`.
+  `rayfin up` gerçekten çalıştırılınca devreye girer (npx/pnpm/yarn/bunx, `npm run <script>`, `bash -c`/`pwsh -Command`,
+  `cd` zinciri dahil; tırnak, heredoc ve here-string içindeki metin sayılmaz). Yayına giden kaynaklarda e-posta, TC kimlik
+  no, telefon, kişi kimliği alanları, API anahtarı, parola ve `VITE_` ile ön yüze giden sır arar; LLM kullanan
+  uygulamada Fabric secret + bütçe + kayıt şartını denetler. Taze derleme varsa `public/`'ten yalnız pakete giren
+  dosyaları sayar. Bulgu varsa yayını durdurur; gerekçeli istisna (`.yayin-kontrol-izin.json`) kullanılırsa sorar.
+  stdin'i en çok 3 sn bekler; diğer komutlarda ~0,1 sn. Elle: `python <skill>/scripts/rayfin_yayin_kontrol.py <uygulama>`.
 - `rayfin-uygulama` skill'i: "Yayın öncesi kontrol (SDLC)" bölümü ve LLM kullanan her uygulama için zorunlu kural
   (anahtar yalnız Fabric secret, aylık bütçe + kişi başı günlük sınır, her çağrı kayıt tablosuna).
 - Bakım (`maintain.py`) artık `notes/` içindeki kırık `[[wikilink]]` ve göreli `.md` linklerini `memory/reviews/kirik-linkler.md`'ye yazar; hiçbir şeyi silmez ya da düzeltmez, `notes/memory-archive` taranmaz.

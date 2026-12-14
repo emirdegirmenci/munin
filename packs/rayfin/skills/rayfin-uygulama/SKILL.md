@@ -62,11 +62,15 @@ Yıkıcı şema değişikliği (tablo/kolon silme) `--force` ister: veri silinir
 - Kontrol: `python <bu skill>/scripts/rayfin_yayin_kontrol.py <uygulama klasörü>` → "Temiz" yazmalı.
   Ekip Munin'inde `rayfin` paketi kuruluysa aynı betik PreToolUse hook olarak `rayfin up` komutunu kendiliğinden
   durdurur; hook yoksa elle çalıştır, sonucu yayın notuna yaz.
-- Neye bakar: yayına giden kaynaklar (`src/`, `public/`, `rayfin/functions/src/`, `rayfin.yml`, `.env*`).
-  Kişisel veri (e-posta, TC kimlik no, telefon, kişi kimliği alanları: PersonNo, EmplId, öğrenci no…), sır (API
-  anahtarı, parola, `VITE_` ile ön yüze giden anahtar) ve LLM kuralı (aşağıda 6).
+- Neye bakar: yayına giden kaynaklar (ön yüz: `staticHosting.path`, yoksa kök → `src/`, `public/`, `index.html`;
+  `rayfin/functions/src/`, `rayfin/rayfin.yml`, `rayfin/data/`, tüm `.env*`). Kişisel veri (e-posta, TC kimlik no,
+  telefon, kişi kimliği alanları: PersonNo, EmplId, öğrenci no…; CSV başlığı dahil), sır (API anahtarı, parola,
+  `VITE_` ile ön yüze giden KEY/SECRET/TOKEN; publishable anahtar hariç) ve LLM kuralı (aşağıda 6). Taze derleme
+  varsa `public/`'ten yalnız pakete giren dosyalar sayılır; derlemede üretilen veri kapsam dışı (önce derle, elle çalıştır).
+  Rapor bulgunun değerini yazmaz: dosya, satır, tür.
 - Bulgu varsa yayın yok: kaynağı düzelt. Gerçekten gerekli ve kişisel olmayan bir değer ise (kurumsal rol adresi
-  gibi) uygulama kökünde `.yayin-kontrol-izin.json` ile **gerekçeli** istisna ekle; istisna da incelemeye girer.
+  gibi) uygulama kökünde `.yayin-kontrol-izin.json` ile **gerekçeli** istisna ekle. İstisna kullanılırsa hook yayını
+  durdurmaz ama **sorar** ve hangi istisnanın neden kullanıldığını listeler.
 - Yetki listesindeki e-postalar yalnız `rayfin/data/*.ts` politikasında durur (sunucuda uygulanır). Ön yüzde
   "kim görsün" listesi gerekiyorsa e-postanın SHA-256 özeti tutulur, düz e-posta pakete girmez.
 - Yayından sonra: canlıda bir kez açıp dene, kayıt tablolarından doğrula (bkz. 7).
@@ -87,7 +91,9 @@ Yıkıcı şema değişikliği (tablo/kolon silme) `--force` ister: veri silinir
   yönetim ekranından değiştirilebilir);
 - **her çağrıyı loglar**: kim, ne zaman, soru, yanıt, token, maliyet, durum — uygulama kimliğiyle SQL INSERT,
   kullanıcıların tabloya yazma izni yok; okuma yalnız yetkililere.
-Hazır uygulama: Gensek / Derslik panolarındaki `rayfin/functions/src/asistan/cekirdek.ts` (Mail ve Duyuru'dan türetildi). Yayın kontrolü (4a) bu üçünü denetler.
+Örnek uygulama: bir sunucu fonksiyonunda Gemini araç döngüsü + `AppSettings` (bütçe, sınır) + `ChatLogs` INSERT
+(ekipte Gensek / Derslik panolarının `rayfin/functions/src/asistan/cekirdek.ts` dosyası; erişimin yoksa sahibinden iste).
+Yayın kontrolü (4a) bu üçünü denetler.
 Araçlı (function calling) model, anahtar sunucuda, soru başı maliyet kaydı, aylık bütçe + kişi başı günlük
 sınır (yönetim ekranından), kullanıcıya teknik hata gösterme, prompt injection korumaları, doğruluk ve
 güvenlik test betikleri. Ucuz modeli kalite testi yapmadan seçme.
