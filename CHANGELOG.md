@@ -4,6 +4,11 @@ Bu dosyadaki biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) 
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar. En yeni sürüm en üstte durur; Munin
 güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak gösterilir.
 
+## [Unreleased]
+
+### Eklenenler
+- Bakım (`maintain.py`) artık `notes/` içindeki kırık `[[wikilink]]` ve göreli `.md` linklerini `memory/reviews/kirik-linkler.md`'ye yazar; hiçbir şeyi silmez ya da düzeltmez, `notes/memory-archive` taranmaz.
+
 ## [1.3.0] - 2026-12-11
 
 ### Özet
