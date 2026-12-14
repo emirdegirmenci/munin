@@ -8,6 +8,8 @@ Amac: ayni dosyalar sonsuza kadar buyumesin, oturuma giden metin kucuk kalsin.
   3. gun notlari ve gorev gorunumleri: 60 gunden eski gun dosyalari aylik arsive birlesir.
   4. dersler: neredeyse ayni dersler tekillesir (eskisi `supersede`), celiski adaylari raporlanir.
   5. gunluk dosyasi (munin.log) ve kuyruk dosyasi kirpilir.
+  5b. kirik link: notes/ icindeki hedefi olmayan [[wikilink]] / goreli .md linkleri
+      memory/reviews/kirik-linkler.md'ye raporlanir (duzeltmez; notes/memory-archive taranmaz).
   6. paket onerisi: son gorevlerde bir paketin konusu geciyorsa bir kez onerilir.
   7. surum: gunde en fazla bir kez son surume bakar (3 sn); ayni ana surumse kendiliginden gunceller,
      olmazsa geri alir ve oturum basinda bir kez soyler (updater.auto; auto_check/auto_update ayarlari).
@@ -270,6 +272,47 @@ def compact_queue(vault: Path, today: datetime.date = None) -> int:
     return n
 
 
+# --- 5b. kirik link -----------------------------------------------------------------------------
+WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
+MDLINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+CODE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
+
+
+def link_lint(vault: Path, write: bool = True) -> dict:
+    """notes/ altindaki kirik [[wikilink]] ve goreli .md linklerini raporlar. Silmez, duzeltmez.
+    notes/memory-archive donmus arsivdir, taranmaz."""
+    vault = Path(vault)
+    files = [p for d in ("notes", "memory") for p in (vault / d).rglob("*.md")]
+    names = {p.stem.lower() for p in files}
+    paths = {p.relative_to(vault).with_suffix("").as_posix().lower() for p in files}
+    broken = []
+    for p in sorted((vault / "notes").rglob("*.md")):
+        if "memory-archive" in p.relative_to(vault).parts:
+            continue
+        try:
+            text = CODE.sub("", p.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+        rel = p.relative_to(vault).as_posix()
+        for m in WIKILINK.finditer(text):
+            t = m.group(1).strip().removesuffix(".md").lower()
+            if t not in names and t not in paths:
+                broken.append((rel, f"[[{m.group(1).strip()}]]"))
+        for m in MDLINK.finditer(text):
+            t = m.group(1).split("#")[0]
+            if not t or "://" in t or t.startswith("mailto:") or not t.lower().endswith(".md"):
+                continue
+            if not (p.parent / t).exists():
+                broken.append((rel, t))
+    if write:
+        rows = [f"- `{f}` -> `{t}`" for f, t in broken]
+        write_derived(vault / "memory/reviews/kirik-linkler.md", "Kirik linkler",
+                      ("notes/ icindeki hedefi olmayan [[wikilink]] ve goreli .md linkleri (maintain.py).\n"
+                       "Duzeltmek ya da hedef notu yazmak kullanicinin karari; betik dokunmaz.\n\n"
+                       + ("\n".join(rows) if rows else "Kirik link yok.\n")))
+    return {"kirik": len(broken)}
+
+
 # --- 6. paket onerisi ---------------------------------------------------------------------------
 def suggest_pack(vault: Path, cfg: dict = None, texts=None) -> str:
     """Son 7 gunun isteklerinde bir paketin konusu geciyorsa ve paket kurulu/reddedilmis/onerilmis
@@ -330,6 +373,10 @@ def run(vault: Path, render: bool = True, update_check: bool = True) -> dict:
     out["log_kirpildi"] = trim_log(vault)
     out["kuyruk_sikisti"] = compact_queue(vault)
     out["paket_onerisi"] = suggest_pack(vault)
+    try:
+        out["kirik_link"] = link_lint(vault)["kirik"]
+    except Exception as e:  # bakim asla patlamasin
+        out["kirik_link"] = f"hata: {e!r}"[:80]
     try:
         import munin_profile
         out["kisisel_oneri"] = (munin_profile.refresh_proposal(vault) or {}).get("id", "")
