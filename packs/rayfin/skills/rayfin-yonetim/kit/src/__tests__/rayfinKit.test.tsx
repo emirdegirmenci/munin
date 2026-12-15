@@ -259,6 +259,12 @@ describe('kit ön yüz', () => {
     render(<Durum />);
     await waitFor(() => expect(screen.getByText('yok')).toBeTruthy());
   });
+  it('panel verisi istemci tarafından nesneye çevrilmiş gelse de açılır', async () => {
+    kitFonksiyon.mockResolvedValue(BOS_VERI);
+    render(<Yonetim chatbot={false} kaynaklar={{ akis: [], satirlar: [] }} />);
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Kullanım' })).toBeTruthy());
+    expect(screen.queryByText(/okunamadı/)).toBeNull();
+  });
   it('yönetici ekleme formu yalnız sahibe görünür', async () => {
     kitFonksiyon.mockResolvedValue(JSON.stringify(BOS_VERI));
     const { unmount } = render(<Yonetim chatbot={false} kaynaklar={{ akis: [], satirlar: [] }} />);
