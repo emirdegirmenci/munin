@@ -6,6 +6,34 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-15
+
+### Özet
+- Her Rayfin uygulamasına aynı yönetim paneli kurulur: kim hangi sayfaya kaç kez girdi, yöneticiler, veri kaynakları, denetim
+- Analiz asistanı istenince aynı kodla eklenir: aynı model, aylık bütçe, kişi başı günlük sınır, her soru kayıtlı
+- Yönetici listesi koda yazılmaz: sahipler Fabric secret'ta, diğer yöneticiler panelden eklenir
+
+### Eklenenler
+- `rayfin-yonetim` skill'i ve kiti (`packs/rayfin/skills/rayfin-yonetim/`): `kit.py kur <uygulama> [--chatbot]`,
+  `guncelle`, `kontrol`. Kitin parçaları:
+  - Tablolar: `UsageEvents`, `AdminUsers`, `AdminAudits`, `AppSettings`, `ChatLogs`; hepsi istemciye kapalı.
+  - Sunucu: yetki, panel ve kullanım fonksiyonları.
+  - İsteğe bağlı Gemini çekirdeği (`gemini-3.8-flash`, düşünme "low").
+  - Ön yüz: Yönetim paneli (Kullanım, Asistan, Yöneticiler, Veri kaynakları, Denetim kaydı) ve sohbet paneli.
+  - Güvenlik testleri.
+- Yetki sunucuda verilir: doğrulanmış token e-postası, Fabric secret `YONETIM_SAHIPLERI` (sahipler) ve `AdminUsers`
+  tablosu. Karar verilemezse reddedilir. Yönetici ekleme ve kaldırma yalnız sahiplere açık, yalnız aynı alan adına
+  yapılır ve her işlem eski ve yeni değeriyle denetim kaydına yazılır.
+
+### Değişenler
+- Yayın kontrolü (`rayfin_yayin_kontrol.py`) yönetim kitini de denetler: kit eksik, ortak dosya elle değiştirilmiş,
+  kabuk bağlantısı ya da veri kaynakları eksikse yayın durur. Bilerek kitsiz uygulama için gerekçeli istisna:
+  desen `rayfin-yonetim`.
+- `rayfin-uygulama` skill'i yönetim ekranı ve LLM asistanı için kendi örneği yerine kiti gösterir.
+
+### Düzeltilenler
+- Yayın kontrolü LLM anahtarını yalnız `secrets` listesinin ilk kaydında arıyordu; artık listenin herhangi bir yerinde bulur.
+
 ## [1.4.0] - 2026-12-14
 
 ### Özet
