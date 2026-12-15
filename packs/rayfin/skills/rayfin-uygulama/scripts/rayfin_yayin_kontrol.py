@@ -21,11 +21,15 @@ rayfin/functions/src/; rayfin/rayfin.yml; rayfin/data/; kokteki ve on yuzdeki tu
 Taze derleme (staticHosting.folder, varsayilan dist; kaynaklardan ve derleme ayarlarindan yeni) varsa public/ altindan
 yalniz pakete giren dosyalar sayilir. Derleme sirasinda URETILEN veri kapsam disidir (rayfin up derlemeyi kontrolden
 sonra yapar); oyle veri varsa once derle, kontrolu elle calistir.
+Yonetim kiti (rayfin-yonetim): her Rayfin uygulamasinda yonetim paneli + kullanim kaydi standarttir. Kit kurulu degilse,
+ortak bir kit dosyasi elle degistirildiyse, kabuk baglantisi (kullanim kaydi, yetkiye bagli Yonetim sekmesi) ya da
+veri kaynaklari eksikse yayin durur (kit.py kontrol). Bilerek kitsiz uygulama icin istisna: desen "rayfin-yonetim".
 Bilerek izin verilen istisna: uygulama kokunde .yayin-kontrol-izin.json -> {"izin": [{"desen": "<regex>", "neden": "..."}]}
 (neden zorunlu). Istisna kullanildiysa hook sorar ve hangi istisnanin neden kullanildigini yazar.
 Rapor bulgu degerini yazmaz: yalniz dosya, satir ve tur.
 """
 
+import importlib.util
 import json
 import os
 import re
@@ -250,7 +254,7 @@ def tara_ayrintili(kok: Path):
             bulgu.append("LLM anahtarı Fabric secret'tan okunmuyor (ctx.Secrets.<AD>_API_KEY bekleniyor)")
         if re.search(r"process\.env\.[A-Z0-9_]*(?:API_?KEY|TOKEN)|['\"]AIza|['\"]sk-", fonk_metin):
             bulgu.append("LLM anahtarı ortam değişkeninden ya da koddan okunuyor (yalnız Fabric secret)")
-        if not re.search(r"secrets:\s*\n\s*-\s*name:\s*[A-Z0-9_]*(?:API_?KEY|KEY|TOKEN)", yml):
+        if not re.search(r"secrets:\s*\n(?:[ \t]+.*\n)*?[ \t]*-\s*name:\s*[A-Z0-9_]*(?:API_?KEY|KEY|TOKEN)\b", yml):
             bulgu.append("rayfin.yml 'secrets' altında LLM anahtarı tanımlı değil")
         if not re.search(r"monthly_budget|BUDGET|butce|bütçe", fonk_metin, re.I):
             bulgu.append("LLM için aylık bütçe sınırı yok (sunucuda, model çağrılmadan önce kontrol edilmeli)")
@@ -258,10 +262,30 @@ def tara_ayrintili(kok: Path):
             bulgu.append("LLM için kişi başı günlük soru sınırı yok")
         if not re.search(r"INSERT\s+INTO\s+(?:\[?dbo\]?\.)?\[?\w*Log", fonk_metin, re.I):
             bulgu.append("LLM çağrıları kayıt tablosuna yazılmıyor (kim, ne zaman, soru, yanıt, token, maliyet)")
+    # Kit istisnası yalnız desen birebir "rayfin-yonetim" ise (geniş bir desen kit denetimini kapatmasın).
+    kit_istisna = next(((d, n) for _, d, n in izin if d == "rayfin-yonetim"), None)
+    for x in kit_bulgulari(kok):
+        if kit_istisna:
+            kullanilan[kit_istisna[0]] = kit_istisna[1]
+        else:
+            bulgu.append(f"rayfin-yonetim: {x}")
     if bulgu and paket is None and any(b.startswith("public/") or "/public/" in b.split(":")[0] for b in bulgu):
         bulgu.append("Not: derlenmiş paket yok ya da kaynaklardan eski; derleme bazı public/ dosyalarını pakete koymuyorsa önce derle "
                      "(npm run build) ve kontrolü tekrar çalıştır: yalnız pakete giren dosyalar sayılır.")
     return bulgu, sorted(kullanilan.items())
+
+
+KIT_PY = Path(__file__).resolve().parents[2] / "rayfin-yonetim" / "scripts" / "kit.py"
+
+
+def kit_bulgulari(kok: Path) -> list:
+    """Yonetim kiti kontrolu (rayfin-yonetim/scripts/kit.py kontrol). Kit betigi yoksa bu da bulgudur (fail-closed)."""
+    if not KIT_PY.exists():
+        return [f"kit betiği bulunamadı ({KIT_PY}); Munin rayfin paketini kur/güncelle"]
+    spec = importlib.util.spec_from_file_location("rayfin_kit", KIT_PY)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return list(mod.kontrol(kok))
 
 
 def tara(kok: Path) -> list:

@@ -52,8 +52,10 @@ Yıkıcı şema değişikliği (tablo/kolon silme) `--force` ister: veri silinir
 ## 4. Güvenlik ve yetki (fail-closed)
 - Sır (API anahtarı) yalnız sunucuda: `rayfin secret set` + fonksiyonda `ctx.Secrets.X`. `VITE_` ortam
   değişkenine, ön yüze, repoya, komut satırına koyma; geçici env dosyasını hemen sil, `dist`'te ara.
-- Yönetici ekranı: tabloya okuma politikası (yalnız izinli e-postalar), sekmeyi yetkisizlere hiç gösterme,
-  doğrudan URL'de ana sayfaya yönlendir ("yetkiniz yok" yazma, RLS gibi davran).
+- **Yönetim paneli her uygulamada standarttır → `rayfin-yonetim` skill'i** (kimse istemese de kurulur; kullanım kaydı,
+  yöneticiler, veri kaynakları, denetim). Yönetici listesi kodda değil uygulamanın `AdminUsers` tablosunda; sahipler
+  Fabric secret `YONETIM_SAHIPLERI`. Yetki kararı sunucuda doğrulanmış e-postayla verilir; sekme yetkisizlere
+  görünmez, doğrudan URL varsayılan sayfaya döner ("yetkiniz yok" yazma, RLS gibi davran).
 - Kayıt tablolarına istemciye `create` izni verme; yazmayı fonksiyon yapsın (kim, ne zaman, ne).
 - Paylaşım: workspace erişimi olmayanlara bağlantı paylaşımı mümkün; kimin göreceğini kullanıcıya sor.
 
@@ -71,8 +73,9 @@ Yıkıcı şema değişikliği (tablo/kolon silme) `--force` ister: veri silinir
 - Bulgu varsa yayın yok: kaynağı düzelt. Gerçekten gerekli ve kişisel olmayan bir değer ise (kurumsal rol adresi
   gibi) uygulama kökünde `.yayin-kontrol-izin.json` ile **gerekçeli** istisna ekle. İstisna kullanılırsa hook yayını
   durdurmaz ama **sorar** ve hangi istisnanın neden kullanıldığını listeler.
-- Yetki listesindeki e-postalar yalnız `rayfin/data/*.ts` politikasında durur (sunucuda uygulanır). Ön yüzde
-  "kim görsün" listesi gerekiyorsa e-postanın SHA-256 özeti tutulur, düz e-posta pakete girmez.
+- Yetkili e-postaları kodda, depoda ve pakette durmaz: sahipler Fabric secret'ta, diğer yöneticiler uygulamanın
+  SQL tablosunda (`rayfin-yonetim`). Kontrol ayrıca yönetim kitini denetler (`kit.py kontrol`): kit eksik, ortak dosya
+  elle değiştirilmiş ya da kabuk bağlantısı yoksa yayın durur.
 - Yayından sonra: canlıda bir kez açıp dene, kayıt tablolarından doğrula (bkz. 7).
 
 ## 5. Veri yerleşimi ve maliyet → reference/maliyet.md
@@ -80,8 +83,8 @@ Yıkıcı şema değişikliği (tablo/kolon silme) `--force` ister: veri silinir
   neredeyse sıfırlar: sayfa gezme ve filtre veritabanına gitmez. SQL'i yalnız yazma ve canlı veri için kullan.
 - CU tüketimini yalnız kapasite yöneticisi "Fabric Capacity Metrics" uygulamasında görür. Yetki yoksa
   vekil ölçüm: `sys.dm_db_resource_stats` (CPU %), Query Store (`sys.query_store_runtime_stats`).
-- Kullanım istatistiği: sayfa/filtre olaylarını istemcide biriktir, yalnız olay varken 15 sn'de bir toplu
-  gönder (boşta veritabanını uyandırma).
+- Kullanım istatistiği: `rayfin-yonetim` kiti yapar (olaylar tarayıcıda birikir, yalnız olay varken 15 sn'de bir
+  toplu gönderilir; boşta veritabanı uyanmaz).
 
 ## 6. LLM asistanı eklemek → reference/llm-asistan.md
 **Zorunlu kural (2026-12-14): Gemini ya da başka bir LLM API anahtarı kullanan her uygulama** —
@@ -91,8 +94,9 @@ Yıkıcı şema değişikliği (tablo/kolon silme) `--force` ister: veri silinir
   yönetim ekranından değiştirilebilir);
 - **her çağrıyı loglar**: kim, ne zaman, soru, yanıt, token, maliyet, durum — uygulama kimliğiyle SQL INSERT,
   kullanıcıların tabloya yazma izni yok; okuma yalnız yetkililere.
-Örnek uygulama: bir sunucu fonksiyonunda Gemini araç döngüsü + `AppSettings` (bütçe, sınır) + `ChatLogs` INSERT
-(ekipte Gensek / Derslik panolarının `rayfin/functions/src/asistan/cekirdek.ts` dosyası; erişimin yoksa sahibinden iste).
+**Kod yazma: `rayfin-yonetim` kitini `--chatbot` ile kur** (`kit.py kur <uygulama> --chatbot`). Gemini araç döngüsü,
+`AppSettings` (bütçe, sınır), `ChatLogs` kaydı ve sohbet paneli hazırdır; model herkeste aynı (`gemini-3.8-flash`).
+Uygulamaya özgü olan yalnız araçlar ve sistem talimatı (`rayfin/functions/src/asistan/araclar.ts`).
 Yayın kontrolü (4a) bu üçünü denetler.
 Araçlı (function calling) model, anahtar sunucuda, soru başı maliyet kaydı, aylık bütçe + kişi başı günlük
 sınır (yönetim ekranından), kullanıcıya teknik hata gösterme, prompt injection korumaları, doğruluk ve
