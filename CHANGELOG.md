@@ -6,6 +6,16 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-15
+
+### Özet
+- Yönetim paneli canlıda "veri okunamadı" hatası vermiyor
+
+### Düzeltilenler
+- `rayfin-yonetim` kiti: Rayfin istemcisi fonksiyonun JSON metni çıktısını kendisi nesneye çevirebiliyor; panel ikinci
+  kez çözmeye çalışınca "[object Object] is not valid JSON" veriyordu. Panel artık metni de nesneyi de kabul eder
+  (test eklendi; canlıda doğrulandı).
+
 ## [1.5.0] - 2026-12-15
 
 ### Özet

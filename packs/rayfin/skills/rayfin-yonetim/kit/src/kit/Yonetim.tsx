@@ -90,8 +90,9 @@ export function Yonetim({ chatbot, kaynaklar, sayfaAdlari = {} }: YonetimProps) 
   useEffect(() => {
     let canli = true;
     setHata(null);
-    kitFonksiyon<string>('yonetimVerisi', { gun }, 60_000)
-      .then((s) => canli && setV(JSON.parse(s) as YonetimVerisi))
+    kitFonksiyon<string | YonetimVerisi>('yonetimVerisi', { gun }, 60_000)
+      // Sunucu JSON metni döner; Rayfin istemcisi JSON'a benzeyen çıktıyı kendisi nesneye çevirebilir: ikisi de kabul.
+      .then((s) => canli && setV(typeof s === 'string' ? (JSON.parse(s) as YonetimVerisi) : s))
       .catch((e) => canli && setHata(hataMetni(e)));
     return () => {
       canli = false;
