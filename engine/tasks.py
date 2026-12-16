@@ -468,6 +468,14 @@ def open_prompts(con, sid: str):
                        (sid,)).fetchall()
 
 
+_LAST_WRITE = {"new": True}
+
+
+def last_write_was_new() -> bool:
+    """Son write_task gercekten yeni gorev yazdi mi (False: mesajlar zaten baska gorevdeydi)."""
+    return _LAST_WRITE["new"]
+
+
 def write_task(vault, con, sid, project, prompt_ids, istek, yapilan, kararlar=(), acik=(),
                refs=(), src="agent", ts_start="", ts_end=""):
     istek, yapilan = clean(istek, 1500).strip(), clean(yapilan, 3000).strip()
@@ -483,8 +491,10 @@ def write_task(vault, con, sid, project, prompt_ids, istek, yapilan, kararlar=()
         open_ids = [r["id"] for r in rows if not r["task_id"]]
         if rows and not open_ids:
             con.rollback()
+            _LAST_WRITE["new"] = False
             return next((r["task_id"] for r in rows if r["task_id"]), "")
         prompt_ids = open_ids if rows else prompt_ids
+    _LAST_WRITE["new"] = True
     task_id = "gor-" + mdb.stable_id(sid, istek, ts_start or mdb.now_iso())
     ev = {"t": "task", "id": task_id, "sid": sid, "project": project,
           "ts_start": ts_start or mdb.now_iso(), "ts_end": ts_end or mdb.now_iso(),
@@ -555,6 +565,9 @@ def cmd_add(vault, a):
     except ValueError as e:
         print(f"reddedildi: {e}")
         return 1
+    if not last_write_was_new():
+        print(f"yazilmadi: mesajlar bu sirada baska gorevle kapandi: {tid} (oturum {sid[:8]})")
+        return 0
     render_day(vault, con, mdb.local_day(mdb.now_iso()))
     print(f"gorev yazildi: {tid} (oturum {sid[:8]}, {len(rows)} mesaj kapsandi, proje {project})")
     return 0
@@ -704,8 +717,9 @@ def apply_fill(vault, con, data, batch_ids, engine) -> dict:
         except ValueError:
             continue
         used.update(ids)
-        stats["gorev"] += 1
-        stats["ids"].append(tid)
+        if last_write_was_new():           # baska gorev zaten kapsiyorsa sayma (cift gorev yok)
+            stats["gorev"] += 1
+            stats["ids"].append(tid)
     skip = [i for i in (data or {}).get("atla") or [] if i in by_id and i not in used]
     # yalnizca onay mesajlari ve model tarafindan atlananlar kapanir
     trivial = [i for i, (_s, r) in by_id.items() if r["trivial"] and i not in used]
