@@ -569,7 +569,8 @@ def validate_record(rec):
             out["deps"] = [str(d).strip() for d in deps if str(d).strip()][:5]
             out["hash"] = text_hash(kind + out["project"], out["text"])
         else:
-            out["hash"] = text_hash(kind, out["text"])
+            # Proje de hash'e girer: ayni metinli iki projenin karari tek kayit sayilmaz
+            out["hash"] = text_hash(kind + str(out.get("project") or ""), out["text"])
     else:
         targets = rec.get("targets") or []
         if isinstance(targets, str):
@@ -615,6 +616,9 @@ def append_records(vault: Path, records, dedupe: bool = True):
     vault = Path(vault)
     existing = load_ledger(vault) if dedupe else []
     known = {r.get("hash") for r in existing if r.get("hash")}
+    # eski biclimli kayitlar (hash yalniz tur+metin) ayni projede yine tekrar sayilsin
+    known |= {text_hash(str(r.get("kind", "")) + str(r.get("project") or ""), r.get("text", ""))
+              for r in existing if r.get("kind") in CONTENT_KINDS and r.get("text")}
     p = guard_path(vault, vault / LEDGER)
     p.parent.mkdir(parents=True, exist_ok=True)
     written, skipped, bad = [], 0, 0

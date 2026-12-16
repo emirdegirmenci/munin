@@ -294,7 +294,25 @@ def sync_file(vault, con, path: Path, agent: str, from_end_if_old: bool = False)
     """Bir transcript'in yeni kismini DB'ye aktar. -> yazilan mesaj sayisi.
 
     Gecmis izni (history_cutoff): sinirdan once yazilmis turlar kaydedilmez. from_end_if_old=True
-    (canli hook yolu): kurulumdan once baslamis ve hic gorulmemis dosya SONDAN baslar."""
+    (canli hook yolu): kurulumdan once baslamis ve hic gorulmemis dosya SONDAN baslar.
+    Okuma ve yazma TEK yazma isleminde: hook ile saatlik is ayni dosyayi eszamanli esitleyince eski
+    kopyayi okuyan yeniyi (yanit, ofset) ezemez. Kilit alinamazsa hata verir; hook yutar, saatlik is
+    sonraki turda tamamlar."""
+    started = not con.in_transaction          # yalniz kendi actigi islemi commit/rollback eder
+    if started:
+        con.execute("BEGIN IMMEDIATE")
+    try:
+        return _sync_file(vault, con, path, agent, from_end_if_old)
+    except BaseException:
+        if started:
+            con.rollback()
+        raise
+    finally:
+        if started and con.in_transaction:
+            con.commit()
+
+
+def _sync_file(vault, con, path: Path, agent: str, from_end_if_old: bool = False) -> int:
     key = str(path)
     cutoff = history_cutoff()
     row = con.execute("SELECT * FROM files WHERE path=?", (key,)).fetchone()
@@ -452,11 +470,37 @@ def open_prompts(con, sid: str):
                        (sid,)).fetchall()
 
 
+_LAST_WRITE = {"new": True}
+
+
+def last_write_was_new() -> bool:
+    """Son write_task gercekten yeni gorev yazdi mi (False: mesajlar zaten baska gorevdeydi)."""
+    return _LAST_WRITE["new"]
+
+
 def write_task(vault, con, sid, project, prompt_ids, istek, yapilan, kararlar=(), acik=(),
                refs=(), src="agent", ts_start="", ts_end=""):
     istek, yapilan = clean(istek, 1500).strip(), clean(yapilan, 3000).strip()
     if len(istek) < 3 or len(yapilan) < 3:
         raise ValueError("istek ve yapilan bos olamaz")
+    if prompt_ids:
+        # Ajan ile fill ayni mesaji farkli ozetlerle yazarsa iki gorev olusmasin: yalniz hala acik mesajlar
+        # baglanir; hepsi baska GERCEK gorevdeyse yeni gorev yazilmaz, mevcut gorev doner. 'skip*' sahte
+        # gorevleri gercek gorev sayilmaz (ajanin kaydi kaybolmasin).
+        started = not con.in_transaction
+        if started:
+            con.execute("BEGIN IMMEDIATE")
+        q = ",".join("?" * len(prompt_ids))
+        rows = con.execute(f"SELECT id, task_id FROM prompts WHERE id IN ({q})", list(prompt_ids)).fetchall()
+        open_ids = [r["id"] for r in rows if not r["task_id"]]
+        covered = [r["task_id"] for r in rows if str(r["task_id"] or "").startswith("gor-")]
+        if rows and not open_ids and covered:
+            if started:
+                con.rollback()            # cagiranin acik islemini geri alma
+            _LAST_WRITE["new"] = False
+            return covered[0]
+        prompt_ids = open_ids or list(prompt_ids)
+    _LAST_WRITE["new"] = True
     task_id = "gor-" + mdb.stable_id(sid, istek, ts_start or mdb.now_iso())
     ev = {"t": "task", "id": task_id, "sid": sid, "project": project,
           "ts_start": ts_start or mdb.now_iso(), "ts_end": ts_end or mdb.now_iso(),
@@ -473,14 +517,31 @@ def resolve_session(con, sid: str, agent: str = "", cwd: str = "") -> str:
     if sid and sid != "auto":
         return sid
     cwd = os.path.normcase(os.path.abspath(cwd or os.getcwd()))
-    rows = con.execute("SELECT sid, cwd, agent FROM sessions WHERE internal=0 ORDER BY last_ts DESC"
+    rows = con.execute("SELECT sid, cwd, agent, last_ts FROM sessions WHERE internal=0 ORDER BY last_ts DESC"
                        " LIMIT 50").fetchall()
-    for r in rows:
-        if agent and r["agent"] != agent:
-            continue
-        if r["cwd"] and os.path.normcase(os.path.abspath(r["cwd"])) == cwd:
-            return r["sid"]
-    return ""   # eslesme yoksa baska ajanin/klasorun oturumuna YAZMA
+    hits = [r for r in rows if (not agent or r["agent"] == agent) and r["cwd"]
+            and os.path.normcase(os.path.abspath(r["cwd"])) == cwd]
+    if not hits:
+        return ""   # eslesme yoksa baska ajanin/klasorun oturumuna YAZMA
+    mine = os.environ.get("CODEX_THREAD_ID", "")       # Codex kendi oturum kimligini ortama verir
+    if mine and any(r["sid"] == mine for r in hits):
+        return mine
+    if mine and agent in ("", "codex"):   # kendi oturumu bu klasorde yok: baska oturumu tahmin etme
+        print("CODEX_THREAD_ID bu klasorun oturumlarinda yok: --session SID ver")
+        return ""
+    # Ayni klasorde ayni anda iki oturum etkinse en yenisini tahmin etme: yanlis oturuma yazar
+    first = _ts_epoch(hits[0]["last_ts"])
+    if any(abs(first - _ts_epoch(r["last_ts"])) < 1800 for r in hits[1:] if first):
+        print("ayni klasorde birden cok etkin oturum var: --session SID ver")
+        return ""
+    return hits[0]["sid"]
+
+
+def _ts_epoch(ts) -> float:
+    try:
+        return datetime.datetime.fromisoformat(str(ts).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def cmd_add(vault, a):
@@ -513,6 +574,9 @@ def cmd_add(vault, a):
     except ValueError as e:
         print(f"reddedildi: {e}")
         return 1
+    if not last_write_was_new():
+        print(f"yazilmadi: mesajlar bu sirada baska gorevle kapandi: {tid} (oturum {sid[:8]})")
+        return 0
     render_day(vault, con, mdb.local_day(mdb.now_iso()))
     print(f"gorev yazildi: {tid} (oturum {sid[:8]}, {len(rows)} mesaj kapsandi, proje {project})")
     return 0
@@ -662,8 +726,9 @@ def apply_fill(vault, con, data, batch_ids, engine) -> dict:
         except ValueError:
             continue
         used.update(ids)
-        stats["gorev"] += 1
-        stats["ids"].append(tid)
+        if last_write_was_new():           # baska gorev zaten kapsiyorsa sayma (cift gorev yok)
+            stats["gorev"] += 1
+            stats["ids"].append(tid)
     skip = [i for i in (data or {}).get("atla") or [] if i in by_id and i not in used]
     # yalnizca onay mesajlari ve model tarafindan atlananlar kapanir
     trivial = [i for i, (_s, r) in by_id.items() if r["trivial"] and i not in used]
