@@ -236,6 +236,8 @@ def find_transcript(sid: str):
 def resolve_session(q: dict, sid: str):
     """Tam kimlik ya da ilk haneleri (oturum acilis satirindaki 8 hane) -> (tam kimlik, dokum yolu).
     Birden cok eslesme ya da hic eslesme yoksa (None, None): yanlis oturumu isaretlemek yerine reddet."""
+    if not re.fullmatch(r"[0-9A-Za-z-]+", sid or ""):   # glob joker karakteri kabul edilmez
+        return None, None
     if sid in q:
         return sid, Path(q[sid]["transcript"]) if q[sid].get("transcript") else find_transcript(sid)
     p = find_transcript(sid)
@@ -244,14 +246,15 @@ def resolve_session(q: dict, sid: str):
     if len(sid) < 8:
         return None, None
     keys = [k for k in q if k.startswith(sid)]
-    files = list(PROJECTS_DIR.glob(f"*/{sid}*.jsonl"))
+    files = [f for f in PROJECTS_DIR.glob("*/*.jsonl") if f.stem.startswith(sid)]
     names = set(keys) | {f.stem for f in files}
     if len(names) != 1:
         return None, None
     full = names.pop()
     if full in q and q[full].get("transcript"):
         return full, Path(q[full]["transcript"])
-    return full, next(f for f in files if f.stem == full)
+    path = next((f for f in files if f.stem == full), None)
+    return (full, path) if path else (None, None)
 
 
 def _inside(cwd: str, vault: Path) -> bool:
@@ -346,6 +349,8 @@ def sweep_idle(vault: Path, q: dict, now: float = None, idle_min: int = IDLE_MIN
         elif res in ("kisa", "kurulumdan-once", "munin-vault", "zaman-yok"):
             if not cur or cur.get("status") == "red":     # islenmis kaydin ilerlemesi (offset) silinmesin
                 q[p.stem] = {"status": "red", "reason": res, "done_mtime": mt, "transcript": str(p)}
+            else:                                          # islenmis kayit: degismedikce bir daha okuma
+                q[p.stem]["done_mtime"] = mt
             st["red"] += 1
     return st
 
@@ -376,8 +381,9 @@ def cmd_list(vault, a):
 
 def cmd_show(vault, a):
     q = qload(vault)
+    sid, path = resolve_session(q, a.sid)       # tam kimlik ya da SessionStart'taki 8 hane
+    a.sid = sid or a.sid
     v = q.get(a.sid)
-    path = Path(v["transcript"]) if v else find_transcript(a.sid)
     if not path or not path.is_file():
         print("dokum bulunamadi")
         return 1
@@ -404,25 +410,33 @@ def mark(vault, sid, status, done_events=None, **extra):
     sirasinda gelen mesajlar bu yuzden 'islendi' sayilabiliyordu (acik oturumda kayip)."""
     q = qload(vault)
     sid, path = resolve_session(q, sid)
-    if not sid or not path or not path.is_file():
+    exists = bool(path) and path.is_file()
+    v = q.get(sid) if sid else None
+    # Zamanlayici dokumu kaybolmus kaydi da kapatabilmeli (done_events verir, ayristirma gerekmez);
+    # elle isaret ise dokumu okuyabilmeli.
+    if not sid or (not exists and (v is None or done_events is None)):
         print("oturum bulunamadi ya da kimlik birden cok oturuma uyuyor; tam kimligi ver")
         return 1
-    v = q.get(sid)
     if v is None:            # 1.6.0: ajanin kendi oturumu kuyrukta olmasa da listeye alinir
         v = q[sid] = {"offset": 0, "transcript": str(path), "src": "elle"}
-    meta, events = parse(path)
-    if not v.get("project"):
-        v.update(project=project_for_path(vault, meta["cwd"], "genel") if meta["cwd"] else "genel",
-                 cwd=meta["cwd"], first=meta["first"][:16], last=meta["last"][:16],
-                 events=len(events), user_turns=meta["user_turns"])
-    if done_events is None:
+    if done_events is None:  # dosya zamani OKUMADAN once: okuma sirasinda gelen mesaj sonraki taramada gorulsun
         try:
             extra.setdefault("done_mtime", path.stat().st_mtime)
         except OSError:
             pass
+    need_parse = exists and (done_events is None or not v.get("project")
+                             or ("done_user_turns" in v and "done_user_turns" not in extra))
+    meta, events = parse(path) if need_parse else ({}, [])
+    if not v.get("project") and meta:
+        v.update(project=project_for_path(vault, meta["cwd"], "genel") if meta["cwd"] else "genel",
+                 cwd=meta["cwd"], first=meta["first"][:16], last=meta["last"][:16],
+                 events=len(events), user_turns=meta["user_turns"])
+    if done_events is None:
         done_events = len(events)
-        # yalniz YENI kullanici istegi listeyi geri acar; ajanin kapanis cevabi acmaz (1.6.0)
-        extra.setdefault("done_user_turns", meta["user_turns"])
+    if events:
+        # yalniz YENI kullanici istegi listeyi geri acar; ajanin kapanis cevabi acmaz (1.6.0). Zamanlayici
+        # done_events verdiginde de islenen kisma gore yenilenir, yoksa eski sayi oturumu hep acik tutar.
+        extra.setdefault("done_user_turns", sum(1 for e in events[:done_events] if e[1] == "user"))
     v.update(status=status, done_events=done_events,
              done_at=datetime.datetime.now().isoformat(timespec="seconds"), **extra)
     qsave(vault, q)

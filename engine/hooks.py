@@ -157,11 +157,11 @@ def session_start(d: dict) -> str:
         pass
     if scope:
         parts.append("son hareket: " + ", ".join(c["recent"][:4]))
-    line = f"[Munin] {user_name()} · proje={project} · " + ", ".join(parts) + "."
     sid8 = str(d.get("session_id") or "")[:8]
-    if sid8:      # 1.6.0: ajan kendi oturumunu "munine işle" denince işlendi listesine alabilsin
-        line += (f" oturum={sid8}; kullanıcı \"munine işle\" derse kalıcı şeyleri kaydet, sonra "
-                 f"munin kuyruk done {sid8} --records N.")
+    # 1.6.0: kimlik ve "munine işle" adımı satırın BAŞINDA: LINE_CAP kırpması onları kesmesin
+    head = (f" oturum={sid8} (kullanıcı \"munine işle\" derse kaydet, sonra munin kuyruk done {sid8} "
+            f"--records N) ·") if sid8 else ""
+    line = f"[Munin] {user_name()} · proje={project} ·{head} " + ", ".join(parts) + "."
     if scope:
         line += " Geçmişe dönük soruda önce munin ara <terim>."
     extra = ""

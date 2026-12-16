@@ -64,7 +64,7 @@ parçaları oku) → kalıcı şeyler için `munin kaydet --kind ... --add "..."
 **"Munine işle":** kullanıcı bu oturum için "munine işle" derse oturumun kalıcı şeylerini `munin kaydet` ile
 yaz, sonra SessionStart satırındaki `oturum=<8 hane>` ile `munin kuyruk done <8 hane> --records <N>` çalıştır:
 oturum kuyrukta olmasa da işlendi listesine girer. Sonradan yeni istek gelirse liste onu kendiliğinden yeniden
-açar (yeniden işlenene kadar bekler); kapanıştaki son cevabın açmaz, değişmeyen döküm bir daha okunmaz.
+açar (yeniden işlenene kadar bekler); kapanıştaki son cevap açmaz, değişmeyen döküm bir daha okunmaz.
 
 ## Notlar
 `notes/<konu>/` yalnız kullanıcı isteyince oluşturulur (toplantı notu, yapılacaklar). Kullanıcının
