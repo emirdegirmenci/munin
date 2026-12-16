@@ -233,6 +233,27 @@ def find_transcript(sid: str):
     return None
 
 
+def resolve_session(q: dict, sid: str):
+    """Tam kimlik ya da ilk haneleri (oturum acilis satirindaki 8 hane) -> (tam kimlik, dokum yolu).
+    Birden cok eslesme ya da hic eslesme yoksa (None, None): yanlis oturumu isaretlemek yerine reddet."""
+    if sid in q:
+        return sid, Path(q[sid]["transcript"]) if q[sid].get("transcript") else find_transcript(sid)
+    p = find_transcript(sid)
+    if p:
+        return sid, p
+    if len(sid) < 8:
+        return None, None
+    keys = [k for k in q if k.startswith(sid)]
+    files = list(PROJECTS_DIR.glob(f"*/{sid}*.jsonl"))
+    names = set(keys) | {f.stem for f in files}
+    if len(names) != 1:
+        return None, None
+    full = names.pop()
+    if full in q and q[full].get("transcript"):
+        return full, Path(q[full]["transcript"])
+    return full, next(f for f in files if f.stem == full)
+
+
 def _inside(cwd: str, vault: Path) -> bool:
     try:
         Path(cwd).resolve().relative_to(Path(vault).resolve())
@@ -269,7 +290,10 @@ def enqueue(vault: Path, q: dict, sid: str, path: Path, src: str, allow_old: boo
     if cur and cur.get("status") == "red":      # bosta taramanin reddi: yeni aday gibi davran
         cur = None
     if cur and cur.get("status") in ("done", "skip"):
-        if len(events) <= cur.get("done_events", 0):
+        if "done_user_turns" in cur:
+            if meta["user_turns"] <= cur["done_user_turns"]:
+                return "degismedi"
+        elif len(events) <= cur.get("done_events", 0):
             return "degismedi"
         cur.update(status="pending", offset=cur.get("done_events", 0))
     entry = cur or {"offset": 0}
@@ -317,6 +341,8 @@ def sweep_idle(vault: Path, q: dict, now: float = None, idle_min: int = IDLE_MIN
         if res == "eklendi":
             st["eklendi"] += 1
             st["eklenen"].append(p.stem[:8])
+        elif res == "degismedi":                         # yalniz kapanis cevabi: bir daha ayristirma
+            q[p.stem]["done_mtime"] = mt
         elif res in ("kisa", "kurulumdan-once", "munin-vault", "zaman-yok"):
             if not cur or cur.get("status") == "red":     # islenmis kaydin ilerlemesi (offset) silinmesin
                 q[p.stem] = {"status": "red", "reason": res, "done_mtime": mt, "transcript": str(p)}
@@ -377,17 +403,26 @@ def mark(vault, sid, status, done_events=None, **extra):
     """done_events: islenen kopyadaki olay sayisi (1.1.0). Verilmezse dosya simdi sayilir; isleme
     sirasinda gelen mesajlar bu yuzden 'islendi' sayilabiliyordu (acik oturumda kayip)."""
     q = qload(vault)
-    v = q.get(sid)
-    if not v:
-        print("kuyrukta yok")
+    sid, path = resolve_session(q, sid)
+    if not sid or not path or not path.is_file():
+        print("oturum bulunamadi ya da kimlik birden cok oturuma uyuyor; tam kimligi ver")
         return 1
+    v = q.get(sid)
+    if v is None:            # 1.6.0: ajanin kendi oturumu kuyrukta olmasa da listeye alinir
+        v = q[sid] = {"offset": 0, "transcript": str(path), "src": "elle"}
+    meta, events = parse(path)
+    if not v.get("project"):
+        v.update(project=project_for_path(vault, meta["cwd"], "genel") if meta["cwd"] else "genel",
+                 cwd=meta["cwd"], first=meta["first"][:16], last=meta["last"][:16],
+                 events=len(events), user_turns=meta["user_turns"])
     if done_events is None:
         try:
-            extra.setdefault("done_mtime", Path(v["transcript"]).stat().st_mtime)
+            extra.setdefault("done_mtime", path.stat().st_mtime)
         except OSError:
             pass
-        _meta, events = parse(Path(v["transcript"]))
         done_events = len(events)
+        # yalniz YENI kullanici istegi listeyi geri acar; ajanin kapanis cevabi acmaz (1.6.0)
+        extra.setdefault("done_user_turns", meta["user_turns"])
     v.update(status=status, done_events=done_events,
              done_at=datetime.datetime.now().isoformat(timespec="seconds"), **extra)
     qsave(vault, q)
