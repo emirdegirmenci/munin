@@ -294,7 +294,23 @@ def sync_file(vault, con, path: Path, agent: str, from_end_if_old: bool = False)
     """Bir transcript'in yeni kismini DB'ye aktar. -> yazilan mesaj sayisi.
 
     Gecmis izni (history_cutoff): sinirdan once yazilmis turlar kaydedilmez. from_end_if_old=True
-    (canli hook yolu): kurulumdan once baslamis ve hic gorulmemis dosya SONDAN baslar."""
+    (canli hook yolu): kurulumdan once baslamis ve hic gorulmemis dosya SONDAN baslar.
+    Okuma ve yazma TEK yazma isleminde: hook ile saatlik is ayni dosyayi eszamanli esitleyince eski
+    kopyayi okuyan yeniyi (yanit, ofset) ezemez. Kilit alinamazsa hata verir; hook yutar, saatlik is
+    sonraki turda tamamlar."""
+    if not con.in_transaction:
+        con.execute("BEGIN IMMEDIATE")
+    try:
+        return _sync_file(vault, con, path, agent, from_end_if_old)
+    except BaseException:
+        con.rollback()
+        raise
+    finally:
+        if con.in_transaction:
+            con.commit()
+
+
+def _sync_file(vault, con, path: Path, agent: str, from_end_if_old: bool = False) -> int:
     key = str(path)
     cutoff = history_cutoff()
     row = con.execute("SELECT * FROM files WHERE path=?", (key,)).fetchone()
@@ -457,6 +473,18 @@ def write_task(vault, con, sid, project, prompt_ids, istek, yapilan, kararlar=()
     istek, yapilan = clean(istek, 1500).strip(), clean(yapilan, 3000).strip()
     if len(istek) < 3 or len(yapilan) < 3:
         raise ValueError("istek ve yapilan bos olamaz")
+    if prompt_ids:
+        # Ajan ile fill ayni mesaji farkli ozetlerle yazarsa iki gorev olusmasin: yalniz hala acik mesajlar
+        # baglanir; hepsi baska gorevdeyse yeni gorev yazilmaz, mevcut gorev doner.
+        if not con.in_transaction:
+            con.execute("BEGIN IMMEDIATE")
+        q = ",".join("?" * len(prompt_ids))
+        rows = con.execute(f"SELECT id, task_id FROM prompts WHERE id IN ({q})", list(prompt_ids)).fetchall()
+        open_ids = [r["id"] for r in rows if not r["task_id"]]
+        if rows and not open_ids:
+            con.rollback()
+            return next((r["task_id"] for r in rows if r["task_id"]), "")
+        prompt_ids = open_ids if rows else prompt_ids
     task_id = "gor-" + mdb.stable_id(sid, istek, ts_start or mdb.now_iso())
     ev = {"t": "task", "id": task_id, "sid": sid, "project": project,
           "ts_start": ts_start or mdb.now_iso(), "ts_end": ts_end or mdb.now_iso(),
@@ -473,14 +501,28 @@ def resolve_session(con, sid: str, agent: str = "", cwd: str = "") -> str:
     if sid and sid != "auto":
         return sid
     cwd = os.path.normcase(os.path.abspath(cwd or os.getcwd()))
-    rows = con.execute("SELECT sid, cwd, agent FROM sessions WHERE internal=0 ORDER BY last_ts DESC"
+    rows = con.execute("SELECT sid, cwd, agent, last_ts FROM sessions WHERE internal=0 ORDER BY last_ts DESC"
                        " LIMIT 50").fetchall()
-    for r in rows:
-        if agent and r["agent"] != agent:
-            continue
-        if r["cwd"] and os.path.normcase(os.path.abspath(r["cwd"])) == cwd:
-            return r["sid"]
-    return ""   # eslesme yoksa baska ajanin/klasorun oturumuna YAZMA
+    hits = [r for r in rows if (not agent or r["agent"] == agent) and r["cwd"]
+            and os.path.normcase(os.path.abspath(r["cwd"])) == cwd]
+    if not hits:
+        return ""   # eslesme yoksa baska ajanin/klasorun oturumuna YAZMA
+    mine = os.environ.get("CODEX_THREAD_ID", "")       # Codex kendi oturum kimligini ortama verir
+    if mine and any(r["sid"] == mine for r in hits):
+        return mine
+    # Ayni klasorde ayni anda iki oturum etkinse en yenisini tahmin etme: yanlis oturuma yazar
+    first = _ts_epoch(hits[0]["last_ts"])
+    if any(abs(first - _ts_epoch(r["last_ts"])) < 1800 for r in hits[1:] if first):
+        print("ayni klasorde birden cok etkin oturum var: --session SID ver")
+        return ""
+    return hits[0]["sid"]
+
+
+def _ts_epoch(ts) -> float:
+    try:
+        return datetime.datetime.fromisoformat(str(ts).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def cmd_add(vault, a):

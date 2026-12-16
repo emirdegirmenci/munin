@@ -6,6 +6,21 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-16
+
+### Özet
+- Aynı mesaja iki görev yazılması, yanlış oturuma görev yazılması ve aynı metinli iki projenin kararının tek sayılması düzeldi
+
+### Düzeltilenler
+- Hook ile saatlik iş aynı dökümü eşzamanlı eşitlediğinde eski okuma yeniyi (yanıt, dosya ofseti) ezebiliyordu;
+  eşitleme artık tek yazma işleminde. Kilit alınamazsa hook sessizce geçer, saatlik iş sonraki turda tamamlar.
+- Ajan ile otomatik doldurma aynı mesajı farklı özetlerle yazınca iki görev oluşuyordu. Artık yalnız hâlâ açık
+  mesajlar bağlanır; hepsi başka görevdeyse yeni görev yazılmaz, mevcut görev döner.
+- `--session auto`: aynı klasörde 30 dakika içinde iki etkin oturum varsa en yenisini tahmin etmez, `--session`
+  ister. `CODEX_THREAD_ID` ortam değişkeni varsa o oturum seçilir.
+- Karar, olgu ve diğer kayıtların tekrar denetimi projeyi de kullanır: aynı metinli iki projenin kararı artık tek
+  kayıt sayılmaz. Eski kayıtlar aynı projede yine tekrar sayılır.
+
 ## [1.6.0] - 2026-12-16
 
 ### Özet
