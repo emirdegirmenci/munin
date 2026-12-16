@@ -6,6 +6,27 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-16
+
+### Özet
+- "Munine işle" dediğinde oturum kendi kendini işlendi listesine alır; sonradan yeni istek gelirse yeniden açılır
+
+### Eklenenler
+- `munin kuyruk done <kimlik>`: kuyrukta olmayan oturumu da dökümünden bulup işlendi listesine alır. Kimlik tam
+  ya da SessionStart satırındaki ilk 8 hane olabilir; birden çok oturuma uyan kısa kimlik reddedilir.
+- SessionStart satırı oturumun kısa kimliğini (`oturum=<8 hane>`) ve "munine işle" adımını satırın başında
+  gösterir (uzun satır kırpılsa da kaybolmaz).
+- `munin kuyruk show` da kısa kimliği kabul eder. Kimlikte yalnız harf, rakam ve tire kabul edilir.
+
+### Değişenler
+- İşlenmiş oturum (elle ya da saatlik işle) yalnız YENİ kullanıcı isteği gelince yeniden açılır; ajanın kapanış
+  cevabı açmaz ve böyle değişen döküm boşta taramada bir daha ayrıştırılmaz. Kısa oturumlar (en az istek sayısının
+  altı) kuyruğa hiç alınmadığı için yeni istekle de açılmaz, yalnız tekrar okunmaz. 60 günlük sıkıştırma bu eşiği korur.
+
+### Düzeltilenler
+- İşaret sırasında dökümüne yazılan mesaj kaçmaz: dosya zamanı okumadan önce alınır.
+- Dökümü kaybolmuş bekleyen oturum saatlik işte kapatılabilir (kuyrukta takılı kalmaz).
+
 ## [1.5.1] - 2026-12-15
 
 ### Özet

@@ -178,7 +178,8 @@ def process_queue(vault: Path, max_sessions: int = MAX_SESSIONS) -> dict:
         parts = q.digest(events, v.get("offset", 0))
         text = "".join(parts)[-MAX_CHARS:]
         if not text.strip():
-            q.mark(vault, sid, "skip", reason="bos", done_events=len(events), done_mtime=read_mtime)
+            q.mark(vault, sid, "skip", reason="bos", done_events=len(events), done_mtime=read_mtime,
+                   done_user_turns=meta["user_turns"])
             continue
         out = run_model(vault, EXTRACT.format(user=user_name(), n=MAX_RECORDS), text,
                         model="haiku", timeout=300)
@@ -188,7 +189,8 @@ def process_queue(vault: Path, max_sessions: int = MAX_SESSIONS) -> dict:
             data = q.qload(vault)
             tries = int(data.get(sid, {}).get("tries", 0)) + 1
             if tries >= MAX_TRIES:
-                q.mark(vault, sid, "skip", reason="model cevap vermedi", done_events=len(events), done_mtime=read_mtime)
+                q.mark(vault, sid, "skip", reason="model cevap vermedi", done_events=len(events), done_mtime=read_mtime,
+                   done_user_turns=meta["user_turns"])
             else:
                 data[sid]["tries"] = tries
                 q.qsave(vault, data)
@@ -203,7 +205,8 @@ def process_queue(vault: Path, max_sessions: int = MAX_SESSIONS) -> dict:
                      ts=f"{day}T12:00:00", conf="med")
             clean.append(r)
         written = append_records(vault, clean) if clean else []
-        q.mark(vault, sid, "done", records=len(written), done_events=len(events), done_mtime=read_mtime)
+        q.mark(vault, sid, "done", records=len(written), done_events=len(events), done_mtime=read_mtime,
+                   done_user_turns=meta["user_turns"])
         stats["oturum"] += 1
         stats["kayit"] += len(written)
     return stats

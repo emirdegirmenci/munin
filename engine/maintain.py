@@ -263,7 +263,7 @@ def compact_queue(vault: Path, today: datetime.date = None) -> int:
         except ValueError:
             continue
         if (today - done).days > QUEUE_KEEP_DAYS:
-            q[sid] = {k: v[k] for k in ("status", "done_events", "done_at", "done_mtime", "project") if k in v}
+            q[sid] = {k: v[k] for k in ("status", "done_events", "done_user_turns", "done_at", "done_mtime", "project") if k in v}
             n += 1
     if n:
         tmp = p.with_suffix(".tmp")
