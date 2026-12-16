@@ -298,15 +298,17 @@ def sync_file(vault, con, path: Path, agent: str, from_end_if_old: bool = False)
     Okuma ve yazma TEK yazma isleminde: hook ile saatlik is ayni dosyayi eszamanli esitleyince eski
     kopyayi okuyan yeniyi (yanit, ofset) ezemez. Kilit alinamazsa hata verir; hook yutar, saatlik is
     sonraki turda tamamlar."""
-    if not con.in_transaction:
+    started = not con.in_transaction          # yalniz kendi actigi islemi commit/rollback eder
+    if started:
         con.execute("BEGIN IMMEDIATE")
     try:
         return _sync_file(vault, con, path, agent, from_end_if_old)
     except BaseException:
-        con.rollback()
+        if started:
+            con.rollback()
         raise
     finally:
-        if con.in_transaction:
+        if started and con.in_transaction:
             con.commit()
 
 
@@ -483,17 +485,21 @@ def write_task(vault, con, sid, project, prompt_ids, istek, yapilan, kararlar=()
         raise ValueError("istek ve yapilan bos olamaz")
     if prompt_ids:
         # Ajan ile fill ayni mesaji farkli ozetlerle yazarsa iki gorev olusmasin: yalniz hala acik mesajlar
-        # baglanir; hepsi baska gorevdeyse yeni gorev yazilmaz, mevcut gorev doner.
-        if not con.in_transaction:
+        # baglanir; hepsi baska GERCEK gorevdeyse yeni gorev yazilmaz, mevcut gorev doner. 'skip*' sahte
+        # gorevleri gercek gorev sayilmaz (ajanin kaydi kaybolmasin).
+        started = not con.in_transaction
+        if started:
             con.execute("BEGIN IMMEDIATE")
         q = ",".join("?" * len(prompt_ids))
         rows = con.execute(f"SELECT id, task_id FROM prompts WHERE id IN ({q})", list(prompt_ids)).fetchall()
         open_ids = [r["id"] for r in rows if not r["task_id"]]
-        if rows and not open_ids:
-            con.rollback()
+        covered = [r["task_id"] for r in rows if str(r["task_id"] or "").startswith("gor-")]
+        if rows and not open_ids and covered:
+            if started:
+                con.rollback()            # cagiranin acik islemini geri alma
             _LAST_WRITE["new"] = False
-            return next((r["task_id"] for r in rows if r["task_id"]), "")
-        prompt_ids = open_ids if rows else prompt_ids
+            return covered[0]
+        prompt_ids = open_ids or list(prompt_ids)
     _LAST_WRITE["new"] = True
     task_id = "gor-" + mdb.stable_id(sid, istek, ts_start or mdb.now_iso())
     ev = {"t": "task", "id": task_id, "sid": sid, "project": project,
@@ -520,6 +526,9 @@ def resolve_session(con, sid: str, agent: str = "", cwd: str = "") -> str:
     mine = os.environ.get("CODEX_THREAD_ID", "")       # Codex kendi oturum kimligini ortama verir
     if mine and any(r["sid"] == mine for r in hits):
         return mine
+    if mine and agent in ("", "codex"):   # kendi oturumu bu klasorde yok: baska oturumu tahmin etme
+        print("CODEX_THREAD_ID bu klasorun oturumlarinda yok: --session SID ver")
+        return ""
     # Ayni klasorde ayni anda iki oturum etkinse en yenisini tahmin etme: yanlis oturuma yazar
     first = _ts_epoch(hits[0]["last_ts"])
     if any(abs(first - _ts_epoch(r["last_ts"])) < 1800 for r in hits[1:] if first):

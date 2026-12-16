@@ -17,7 +17,10 @@ güncellenince bu bölümlerin ilk maddeleri oturum başında kısa özet olarak
 - Ajan ile otomatik doldurma aynı mesajı farklı özetlerle yazınca iki görev oluşuyordu. Artık yalnız hâlâ açık
   mesajlar bağlanır; hepsi başka görevdeyse yeni görev yazılmaz, mevcut görev döner.
 - `--session auto`: aynı klasörde 30 dakika içinde iki etkin oturum varsa en yenisini tahmin etmez, `--session`
-  ister. `CODEX_THREAD_ID` ortam değişkeni varsa o oturum seçilir.
+  ister. `CODEX_THREAD_ID` ortam değişkeni tanımlıysa ve o oturum klasörün oturumları arasındaysa o seçilir;
+  tanımlı ama bulunamıyorsa başka oturum tahmin edilmez.
+- Görev yazarken `skip` ile kapatılmış mesajlar gerçek görev sayılmaz; ajanın yazdığı görev kaybolmaz. Eşitleme ve
+  görev yazma, çağıranın açık işlemini geri almaz.
 - Karar, olgu ve diğer kayıtların tekrar denetimi projeyi de kullanır: aynı metinli iki projenin kararı artık tek
   kayıt sayılmaz. Eski kayıtlar aynı projede yine tekrar sayılır.
 
